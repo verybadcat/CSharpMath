@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1788184752698,
+  "lastUpdate": 1797083260989,
   "repoUrl": "https://github.com/verybadcat/CSharpMath",
   "entries": {
     "CSharpMath.Rendering.Benchmarks": [
@@ -4320,6 +4320,96 @@ window.BENCHMARK_DATA = {
             "value": 2943826.8329326925,
             "unit": "ns",
             "range": "± 40389.69630747014"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "130560541+fouadbehtaher@users.noreply.github.com",
+            "name": "Fouad Taher",
+            "username": "fouadbehtaher"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "905a8c8bab3638724dc3ba6bdb797bf1d73387a7",
+          "message": "ci: read github.head_ref from env in the label workflow (#339)",
+          "timestamp": "2026-12-12T21:41:46+08:00",
+          "tree_id": "0db6252c1e9f21b7f3b59cf243fcb44a6e1e2820",
+          "url": "https://github.com/verybadcat/CSharpMath/commit/905a8c8bab3638724dc3ba6bdb797bf1d73387a7"
+        },
+        "date": 1797083254487,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.AllConstantValues",
+            "value": 505011446.6666667,
+            "unit": "ns",
+            "range": "± 7363516.481552496"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"Cases\")",
+            "value": 2368094.1964285714,
+            "unit": "ns",
+            "range": "± 33797.493682871725"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"Color\")",
+            "value": 837917.6627604166,
+            "unit": "ns",
+            "range": "± 5102.63464042227"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"Commands\")",
+            "value": 247470.69010416666,
+            "unit": "ns",
+            "range": "± 3442.684101520444"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"Cyrillic\")",
+            "value": 2604142.801339286,
+            "unit": "ns",
+            "range": "± 9705.09403881408"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"ErrorMissingArgument\")",
+            "value": 1468161.7838541667,
+            "unit": "ns",
+            "range": "± 11277.791816684196"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"Matrix\")",
+            "value": 1354974.9479166667,
+            "unit": "ns",
+            "range": "± 12381.38082336353"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"QuadraticFormula\")",
+            "value": 530069.9283854166,
+            "unit": "ns",
+            "range": "± 4406.538409574131"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"QuarticSolutions\")",
+            "value": 105091748,
+            "unit": "ns",
+            "range": "± 1113536.0574006701"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"TangentPeriodShift\")",
+            "value": 663234.0890066965,
+            "unit": "ns",
+            "range": "± 3056.937095012803"
+          },
+          {
+            "name": "CSharpMath.Rendering.Benchmarks.Program.IndividualTests(key: \"VectorProjection\")",
+            "value": 2755277.6227678573,
+            "unit": "ns",
+            "range": "± 27154.648838264173"
           }
         ]
       }
