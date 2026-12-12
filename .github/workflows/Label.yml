@@ -23,8 +23,10 @@ jobs:
         }
       shell: pwsh
     - name: Label based on PublicAPI.Unshipped.txt
+      env:
+        HEAD_REF: ${{ github.head_ref }}
       run: |
-        if ("${{ github.head_ref }}" -eq "action/ship-publicapi") {
+        if ($env:HEAD_REF -eq "action/ship-publicapi") {
           $labels = @('Type/Housekeeping')
           Write-Output "This is a ship-publicapi PR, labeling as Type/Housekeeping"
         } else {
