@@ -74,6 +74,22 @@ namespace CSharpMath.EvaluationTests {
       yield return Strict("Abs", MathS.Abs(x));
       yield return Strict("Modulo", MathS.Mod(x, y));
       yield return Strict("EulerTotient", MathS.NumberTheory.Phi(x));
+      // Printed by AngouriMath 2.7.0 and 2.8.0
+      yield return Strict("ProductOverSet", "product(1 - 1/p^2, p in {2, 3, 5})".ToEntity());
+      yield return Strict("PartialDerivative", "partialderivative(L, q)".ToEntity());
+      yield return Strict("PartialDerivative2", "partialderivative(L, q, 2)".ToEntity());
+      yield return Strict("RiemannZeta", "zeta(s)".ToEntity());
+      yield return Strict("HurwitzZeta", "zeta(s, a)".ToEntity());
+      yield return Strict("Beta", "beta(a, b)".ToEntity());
+      yield return Strict("Norm", "norm(v, p)".ToEntity());
+      yield return Strict("Factorization", "factorization(360)".ToEntity());
+      yield return Strict("PrimeFactors", "primefactors(360)".ToEntity());
+      yield return Strict("DotProduct", "dot(a, b)".ToEntity());
+      yield return Strict("CrossProduct", "cross(a, b)".ToEntity());
+      yield return Strict("Determinant", "det(A)".ToEntity());
+      yield return Strict("Transpose", "transpose(A)".ToEntity());
+      yield return Strict("Trace", "trace(A)".ToEntity());
+      yield return Strict("MatrixEntry", "A[1, 2]".ToEntity());
     }
 
     [Fact]
