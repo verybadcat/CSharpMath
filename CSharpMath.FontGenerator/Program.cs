@@ -156,7 +156,7 @@ internal static class Program {
       entries.Add(new ManifestEntry(fileName, outputName, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.Length, new FileInfo(Path.Combine(outputDirectory, outputName)).Length));
     }
     var manifest = new { schema = FontBlob.Schema, byteOrder = "little", format = "CSMF1", shaping = "GSUB/GPOS intentionally excluded; CSharpMath does not shape text with them.", fonts = entries };
-    File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine, new UTF8Encoding(false));
+    File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }).Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
     if (prototypeDirectory != null) WritePrototype(sourceDirectory, prototypeDirectory, entries);
   }
 
@@ -168,9 +168,9 @@ internal static class Program {
       var bytes = RendererRecordCodec.Serialize(RendererRecordCodec.Build(Path.Combine(sourceDirectory, entry.Source)));
       File.WriteAllBytes(Path.Combine(prototypeDirectory, Path.ChangeExtension(entry.Output, ".csmrecord")), bytes);
       sb.Append("    internal static readonly byte[] ").Append(Path.GetFileNameWithoutExtension(entry.Output).Replace('-', '_')).Append(" = new byte[] { ");
-      sb.Append(string.Join(", ", bytes.Select(b => b.ToString()))).AppendLine(" };\n");
+      sb.Append(string.Join(", ", bytes.Select(b => b.ToString()))).Append(" };\n\n");
     }
-    sb.AppendLine("}");
+    sb.Append("}\n");
     File.WriteAllText(Path.Combine(prototypeDirectory, "BundledFontPrototype.g.cs"), sb.ToString(), new UTF8Encoding(false));
   }
 
