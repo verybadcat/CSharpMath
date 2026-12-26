@@ -23,7 +23,7 @@ namespace CSharpMath.Atom.Atoms {
   }
   /// <summary>Semantic representation of a bounded decimal long division.</summary>
   public sealed class LongDivision : MathAtom, IMathListContainer {
-    // decimal is used deliberately to keep the operation bounded and AOT-safe.
+    // Bound the input length before parsing the operands as BigInteger values.
     public const int MaxDigits = 28;
     public string Numerator { get; }
     public string Denominator { get; }
@@ -31,16 +31,35 @@ namespace CSharpMath.Atom.Atoms {
     public string Remainder { get; }
     public IReadOnlyList<LongDivisionStep> Steps { get; }
     public LongDivision(string numerator, string denominator) : base() {
-      Numerator = Validate(numerator, nameof(numerator)); Denominator = Validate(denominator, nameof(denominator));
-      if (Denominator.TrimStart('0').Length == 0) throw new ArgumentException("Denominator must not be zero.", nameof(denominator));
-      var n = BigInteger.Parse(Numerator, CultureInfo.InvariantCulture); var d = BigInteger.Parse(Denominator, CultureInfo.InvariantCulture);
-      QuotientText = (n / d).ToString(CultureInfo.InvariantCulture); Remainder = (n % d).ToString(CultureInfo.InvariantCulture); Steps = BuildSteps(d);
+      Numerator = Validate(numerator, nameof(numerator));
+      Denominator = Validate(denominator, nameof(denominator));
+      if (Denominator == "0") throw new ArgumentException("Denominator must not be zero.", nameof(denominator));
+      var n = BigInteger.Parse(Numerator, CultureInfo.InvariantCulture);
+      var d = BigInteger.Parse(Denominator, CultureInfo.InvariantCulture);
+      QuotientText = (n / d).ToString(CultureInfo.InvariantCulture);
+      Remainder = (n % d).ToString(CultureInfo.InvariantCulture);
+      Steps = BuildSteps(d);
     }
-    static string Validate(string value, string name) { if (string.IsNullOrWhiteSpace(value) || value.Length > MaxDigits || value.Any(c => c < '0' || c > '9')) throw new ArgumentException("Expected a nonnegative decimal integer of at most 28 digits.", name); var t = value.TrimStart('0'); return t.Length == 0 ? "0" : t; }
+    static string Validate(string value, string name) {
+      if (string.IsNullOrWhiteSpace(value) || value.Length > MaxDigits || value.Any(c => c < '0' || c > '9'))
+        throw new ArgumentException($"Expected a nonnegative decimal integer of at most {MaxDigits} digits.", name);
+      var trimmed = value.TrimStart('0');
+      return trimmed.Length == 0 ? "0" : trimmed;
+    }
     MathList Digits(string text) => new MathList(new Number(text) { FontStyle = this.FontStyle });
     IReadOnlyList<LongDivisionStep> BuildSteps(BigInteger divisor) {
-      var result = new List<LongDivisionStep>(); var partial = BigInteger.Zero;
-      for (int i = 0; i < Numerator.Length; i++) { partial = partial * 10 + (Numerator[i] - '0'); var q = (int)(partial / divisor); var product = q * divisor; partial -= product; result.Add(new LongDivisionStep((partial + product).ToString(CultureInfo.InvariantCulture), q, product.ToString(CultureInfo.InvariantCulture), partial.ToString(CultureInfo.InvariantCulture), Numerator[i], i)); }
+      var result = new List<LongDivisionStep>();
+      var remainder = BigInteger.Zero;
+      for (var i = 0; i < Numerator.Length; i++) {
+        var partialDividend = remainder * 10 + (Numerator[i] - '0');
+        var digit = (int)(partialDividend / divisor);
+        var product = digit * divisor;
+        remainder = partialDividend - product;
+        result.Add(new LongDivisionStep(
+          partialDividend.ToString(CultureInfo.InvariantCulture), digit,
+          product.ToString(CultureInfo.InvariantCulture), remainder.ToString(CultureInfo.InvariantCulture),
+          Numerator[i], i));
+      }
       return result.AsReadOnly();
     }
     internal Table CreateLayout() {
