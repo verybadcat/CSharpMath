@@ -132,12 +132,23 @@ namespace CSharpMath.Rendering.Benchmarks {
       // Keep report storage growth outside each retained-memory measurement.
       result.SelectedFaces.EnsureCapacity(checked(iterationsToRun * batches));
       result.GlobalFaces.EnsureCapacity(faces.Length);
+      // Reuse one painter and the parsed faces to isolate the cost of switching and resizing.
+      using var math = new MemoryStream(faces[0], writable: false);
+      using var capitals = new MemoryStream(faces[1], writable: false);
+      using var cyrillic = new MemoryStream(faces[2], writable: false);
+      using var comic = new MemoryStream(faces[3], writable: false);
+      var parsed = new[] { math, capitals, cyrillic, comic }
+        .Select(stream => new OpenFontReader().Read(stream)
+          ?? throw new InvalidDataException("Local font could not be parsed.")).ToArray();
+      var painter = new TextPainter();
       for (int batch = 0; batch < batches; batch++) {
         long batchBefore = GC.GetTotalMemory(true);
         for (int i = 0; i < iterationsToRun; i++) {
           int selected = i % faces.Length;
           var evidence = corpora[selected];
-          RenderLocalCorpus(evidence.RequestedCorpus, faces[selected]);
+          painter.LocalTypefaces = new[] { parsed[selected] };
+          painter.FontSize = 14 + selected;
+          RenderLocalCorpus(evidence.RequestedCorpus, painter, parsed[selected]);
           evidence.LocalTypeface = true;
           RenderMixedText(Mixed);
           if (!evidence.DrawSucceeded) result.GlobalFaces.Add(evidence);
@@ -175,7 +186,11 @@ namespace CSharpMath.Rendering.Benchmarks {
     static void RenderLocalCorpus(string corpus, byte[] fontBytes) {
       using var stream = new MemoryStream(fontBytes, writable: false);
       var face = new OpenFontReader().Read(stream) ?? throw new InvalidDataException("Local font could not be parsed.");
-      var painter = new TextPainter { LocalTypefaces = new[] { face }, LaTeX = corpus };
+      RenderLocalCorpus(corpus, new TextPainter { LocalTypefaces = new[] { face } }, face);
+    }
+
+    static void RenderLocalCorpus(string corpus, TextPainter painter, Typeface face) {
+      painter.LaTeX = corpus;
       if (painter.ErrorMessage != null || painter.Content == null)
         throw new InvalidDataException("Invalid local font corpus: " + painter.ErrorMessage);
       using var image = painter.DrawAsStream() ?? throw new InvalidDataException("Local font render failed.");
