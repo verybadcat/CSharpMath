@@ -403,7 +403,13 @@ BreakText(@"Here are some text $1 + 12 \frac23 \sqrt4$ $$Display$$ text")
                         out var fontStyle): {
                       int tmp_commandLength = textStyle.Length;
                       if (ReadArgumentAtom(latex)
-                        .Bind(builtContent => atoms.Style(builtContent, fontStyle))
+                        .Bind(builtContent => {
+                          if (textStyle == "textnormal")
+                            atoms.Style(builtContent, new TextStyleChange(
+                              FontFamily.Roman, FontWeight.Regular, FontPosture.Upright, FontCapitals.Normal));
+                          else
+                            atoms.Style(builtContent, fontStyle);
+                        })
                         .Error is string error)
                         return error;
                       break;
@@ -487,11 +493,36 @@ BreakText(@"Here are some text $1 + 12 \frac23 \sqrt4$ $$Display$$ text")
           b.Append('\\').Append(TextLaTeXSettings.PredefinedAccents.SecondToFirst[a.AccentChar]).Append('{');
           return TextAtomToLaTeX(a.Content, b).Append('}');
         case TextAtom.Style t:
-          b.Append('\\')
-            .Append(LaTeXSettings.FontStyles.SecondToFirst[t.FontStyle] is var style && style.StartsWith("math")
-                    ? style.Replace("math", "text") : style)
-            .Append('{');
-          return TextAtomToLaTeX(t.Content, b).Append('}');
+          var change = t.StyleChange;
+          if (change.Posture == Atom.FontPosture.Slanted || change.Capitals == Atom.FontCapitals.SmallCapitals)
+            throw new InvalidOperationException("Slanted and small-capitals serialization is deferred to #300.");
+          var wrappers = new System.Collections.Generic.List<string>();
+          if (change.Family == Atom.FontFamily.Roman
+              && change.Weight == Atom.FontWeight.Regular
+              && change.Posture == Atom.FontPosture.Upright
+              && change.Capitals == Atom.FontCapitals.Normal) {
+            b.Append(@"\textnormal{");
+            TextAtomToLaTeX(t.Content, b);
+            return b.Append('}');
+          }
+          if (change.Family == Atom.FontFamily.Default || change.Weight == Atom.FontWeight.Regular ||
+              change.Posture == Atom.FontPosture.Upright || change.Capitals == Atom.FontCapitals.Normal)
+            throw new InvalidOperationException("This style reset has no supported text command.");
+          if (change.Family is { } family)
+            wrappers.Add(family switch {
+              Atom.FontFamily.Roman => "textrm",
+              Atom.FontFamily.SansSerif => "textsf",
+              Atom.FontFamily.Monospace => "texttt",
+              Atom.FontFamily.Calligraphic => "textcal",
+              Atom.FontFamily.Fraktur => "textfrak",
+              Atom.FontFamily.Blackboard => "textbb",
+              _ => throw new InvalidCodePathException("Unknown semantic font family.")
+            });
+          if (change.Weight == Atom.FontWeight.Bold) wrappers.Add("textbf");
+          if (change.Posture == Atom.FontPosture.Italic) wrappers.Add("textit");
+          foreach (var wrapper in wrappers) b.Append('\\').Append(wrapper).Append('{');
+          TextAtomToLaTeX(t.Content, b);
+          return b.Append('}', wrappers.Count);
         case TextAtom.Size z:
           b.Append(@"\fontsize{").Append(z.PointSize).Append("}{");
           return TextAtomToLaTeX(z.Content, b).Append('}');
