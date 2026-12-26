@@ -446,6 +446,8 @@ namespace CSharpMath.Atom {
 
     public static string? CommandForAtom(MathAtom atom) {
       var atomWithoutScripts = atom.Clone(false);
+      // The size declaration is serialized separately from the command name.
+      atomWithoutScripts.RelativeSize = RelativeSizeDeclaration.None;
       atomWithoutScripts.Superscript.Clear();
       atomWithoutScripts.Subscript.Clear();
       if (atomWithoutScripts is IMathListContainer container)
