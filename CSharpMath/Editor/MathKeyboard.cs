@@ -348,11 +348,6 @@ namespace CSharpMath.Editor {
             && MathList.AtomAt(_insertionIndex.Next) is null;
           if (adjacent is not null && !terminalPlaceholder) {
             var owner = moveRight ? _insertionIndex : _insertionIndex.Previous!;
-            if (adjacent is Atoms.Table table) {
-              var row = moveRight ? 0 : table.NRows - 1;
-              var column = moveRight || row < 0 ? 0 : table.Cells[row].Count - 1;
-              return TableStop(owner, table, row, column, moveRight);
-            }
             Span<MathListSubIndexType> branches = stackalloc MathListSubIndexType[5];
             var branchCount = Branches(adjacent, HorizontalNavigationMode, branches);
             if (branchCount == 0)

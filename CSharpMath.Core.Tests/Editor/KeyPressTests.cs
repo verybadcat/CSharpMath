@@ -620,7 +620,7 @@ namespace CSharpMath.Core.EditorTests {
     }
 
     [Fact]
-    public void ArrowKeysEnterEditAndLeaveTableCells() {
+    public void HorizontalArrowsCrossTablesAndVerticalArrowsEditCells() {
       var table = new CSharpMath.Atom.Atoms.Table();
       table.SetCell(new(new CSharpMath.Atom.Atoms.Variable("a")), 0, 0);
       table.SetCell(new(new CSharpMath.Atom.Atoms.Variable("b")), 1, 0);
@@ -628,8 +628,11 @@ namespace CSharpMath.Core.EditorTests {
       keyboard.MathList.Add(table);
       keyboard.InsertionIndex = new(0);
       keyboard.KeyPress(K.Right);
+      Assert.Equal(new MathListIndex(1), keyboard.InsertionIndex);
+      keyboard.KeyPress(K.Left);
       var tableIndex = new MathListIndex(0);
-      Assert.Equal(tableIndex.TableCell(0, 0, new(0)), keyboard.InsertionIndex);
+      Assert.Equal(tableIndex, keyboard.InsertionIndex);
+      keyboard.InsertionIndex = tableIndex.TableCell(0, 0, new(0));
       var top = keyboard.ClosestPointToIndex(keyboard.InsertionIndex);
       keyboard.KeyPress(K.Down);
       Assert.Equal(tableIndex.TableCell(1, 0, new(0)), keyboard.InsertionIndex);
@@ -642,8 +645,6 @@ namespace CSharpMath.Core.EditorTests {
       Assert.Equal("b", CSharpMath.Atom.LaTeXParser.MathListToLaTeX(table.Cells[1][0]).ToString());
       keyboard.KeyPress(K.Right, K.Right);
       Assert.Equal(new MathListIndex(1), keyboard.InsertionIndex);
-      keyboard.KeyPress(K.Left);
-      Assert.Equal(tableIndex.TableCell(1, 0, new(1)), keyboard.InsertionIndex);
     }
 
     [Fact]
