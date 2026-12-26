@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using CSharpMath.Atom;
@@ -10,6 +11,137 @@ using TGlyph = System.Text.Rune;
 
 namespace CSharpMath.Core.DisplayTests {
   public class TypesetterTests {
+    sealed class CountingDisplay : IDisplay<TFont, TGlyph> {
+      public int WidthReads { get; set; }
+      public float Width { get { WidthReads++; return 7; } }
+      public float Ascent => 0;
+      public float Descent => 0;
+      public Range Range => default;
+      public PointF Position { get; set; }
+      public Color? TextColor { get; set; }
+      public Color? BackColor { get; set; }
+      public bool HasScript { get; set; }
+      public void SetTextColorRecursive(Color? color) => TextColor = color;
+      public void Draw(IGraphicsContext<TFont, TGlyph> context) { }
+    }
+
+    [Fact]
+    public void InkBoundsVisitsEachNestedLeafOnce() {
+      var leaf = new CountingDisplay { Position = new PointF(-2, 0) };
+      IDisplay<TFont, TGlyph> display = leaf;
+      for (var i = 0; i < 8; i++)
+        display = new ListDisplay<TFont, TGlyph>(new[] { display });
+
+      leaf.WidthReads = 0;
+      Assert.Equal((-2f, 5f), display.InkBounds());
+      Assert.Equal(1, leaf.WidthReads);
+    }
+
+    [Theory]
+    [InlineData(LineStyle.Display)]
+    [InlineData(LineStyle.Text)]
+    [InlineData(LineStyle.Script)]
+    [InlineData(LineStyle.ScriptScript)]
+    public void JoinRelContributesExactlyNegativeThreeMu(LineStyle style) {
+      var plain = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX("xx"), _font, _context, style);
+      var joined = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"x\joinrel x"), _font, _context, style);
+      var styleFont = new TFont(_context.MathTable.GetStyleSize(style, _font));
+      Approximately.Equal(-3 * _context.MathTable.MuUnit(styleFont), joined.Width - plain.Width);
+    }
+
+    [Theory]
+    [InlineData("a=-b", @"a\mathrel{=}-b")]
+    [InlineData("a+=b", @"a+\mathrel{=}b")]
+    public void MathRelNormalizesAdjacentBinaryOperators(string ordinary, string wrapped) =>
+      Approximately.Equal(ParseLaTeXToDisplay(ordinary).Width, ParseLaTeXToDisplay(wrapped).Width);
+
+    [Fact]
+    public void MathRelGetsRelationSpacingExactlyOnceAndKeepsInternalLayout() {
+      var ordinary = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX("a=b"), _font, _context, LineStyle.Display);
+      var wrapped = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"a\mathrel{x}b"), _font, _context, LineStyle.Display);
+      Approximately.Equal(ordinary.Width, wrapped.Width);
+      var inner = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX("x+y"), _font, _context, LineStyle.Display);
+      var wrappedInner = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"\mathrel{x+y}"), _font, _context, LineStyle.Display);
+      Approximately.Equal(inner.Width, wrappedInner.Width);
+    }
+
+    [Fact]
+    public void MathRelAtFormulaBoundaryAndWithScriptsRemainsMeasured() {
+      var standalone = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"\mathrel{x}"), _font, _context, LineStyle.Display);
+      var x = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX("x"), _font, _context, LineStyle.Display);
+      Approximately.Equal(x.Width, standalone.Width);
+      var scripted = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"\mathrel{x}^2"), _font, _context, LineStyle.Display);
+      Assert.Contains(scripted.Displays, d => d.HasScript);
+      Assert.True(scripted.Width >= standalone.Width);
+    }
+
+    [Fact]
+    public void JoinRelScriptHasAVisibleScriptAnchor() {
+      var display = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"\joinrel^x"), _font, _context, LineStyle.Display);
+      Assert.Contains(display.Displays, d => d.HasScript);
+      Assert.True(display.Width > 0);
+    }
+
+    [Theory]
+    [InlineData(@"\joinrel x", 6.6666667f)]
+    [InlineData(@"x\joinrel", 6.6666667f)]
+    [InlineData(@"\joinrel", -3.3333333f)]
+    public void JoinRelKeepsLogicalAdvanceAtBoundaries(string latex, float expectedLogicalWidth) {
+      var display = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(latex), _font, _context, LineStyle.Display);
+      Approximately.Equal(expectedLogicalWidth, display.LogicalWidth);
+      Assert.True(display.Width >= 0);
+      if (latex == @"\joinrel x")
+        Approximately.Equal(-10f / 3f, display.InkLeft);
+    }
+
+    [Fact]
+    public void NestedMathRelPropagatesJoinRelLogicalAdvance() {
+      var display = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"\mathrel{\joinrel x}"), _font, _context, LineStyle.Display);
+      Approximately.Equal(6.6666667, display.LogicalWidth);
+      Assert.True(display.Width >= display.LogicalWidth);
+    }
+
+    [Fact]
+    public void JoinRelInkIsPreservedThroughOverlineWrapper() {
+      var display = ParseLaTeXToDisplay(@"\overline{\joinrel x}");
+      Assert.Contains(display.Displays, d => d is OverOrUnderlineDisplay<TFont, TGlyph>);
+      Assert.True(display.InkLeft < 0);
+    }
+
+    [Fact]
+    public void JoinRelInkIsPreservedThroughLargeOperatorLimits() {
+      var display = ParseLaTeXToDisplay(@"\sum\limits_{\joinrel x}");
+      Assert.Contains(display.Displays, d => d is LargeOpLimitsDisplay<TFont, TGlyph>);
+      Assert.True(display.InkLeft < 0);
+    }
+
+    [Fact]
+    public void JoinRelInkIsPreservedThroughTableContainer() {
+      var display = ParseLaTeXToDisplay(@"\begin{matrix}\joinrel x & y\\ z & w\end{matrix}");
+      Assert.True(display.HasJoinRel());
+      Assert.True(display.InkLeft < 0);
+    }
+
+    [Fact]
+    public void ListDisplaySnapshotsMutableChildrenForGeometryAndProvenance() {
+      var joined = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(@"\joinrel x"), _font, _context, LineStyle.Display);
+      var ordinary = Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX("x"), _font, _context, LineStyle.Display);
+      var children = new List<IDisplay<TFont, TGlyph>> { joined };
+      var snapshot = new ListDisplay<TFont, TGlyph>(children);
+      var width = snapshot.Width;
+
+      children[0] = ordinary;
+      children.Add(ordinary);
+
+      Assert.Single(snapshot.Displays);
+      Assert.Same(joined, snapshot.Displays[0]);
+      Approximately.Equal(width, snapshot.Width);
+      Assert.True(snapshot.HasJoinRel());
+      Assert.False(snapshot.Displays is System.Array);
+      Assert.False(snapshot.Displays is List<IDisplay<TFont, TGlyph>>);
+      var readOnlyView = Assert.IsAssignableFrom<IList<IDisplay<TFont, TGlyph>>>(snapshot.Displays);
+      Assert.Throws<System.NotSupportedException>(() => readOnlyView[0] = ordinary);
+    }
     internal static ListDisplay<TFont, TGlyph> ParseLaTeXToDisplay(string latex) =>
       Typesetter.CreateLine(AtomTests.LaTeXParserTest.ParseLaTeX(latex), _font, _context, LineStyle.Display);
 
