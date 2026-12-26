@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <CSharpMathRoot Condition="'$(CSharpMathRoot)' == ''">$(MSBuildThisFileDirectory)..\..</CSharpMathRoot>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ModeMath" Version="0.12.0-csharpmath-study.1ba976e" />
+    <ProjectReference Include="$(CSharpMathRoot)\CSharpMath.SkiaSharp\CSharpMath.SkiaSharp.csproj" />
+  </ItemGroup>
+</Project>
