@@ -76,7 +76,12 @@ namespace CSharpMath.Rendering.Benchmarks {
       foreach (var scenario in Bundled.Select(n => "parse:" + n).Concat(Bundled.Select(n => "font:" + n)).Concat(new[] { "first-math", "first-mixed", "global-batch", "custom-comic-neue" })) for (int i = 0; i < samples; i++) report.Raw.Add(RunChild(scenario, iterations, batches));
       if (report.Fonts.Count != Bundled.Length + 1) report.Errors.Add("not all bundled and custom faces were reachable"); if (report.Raw.Any(s => s.Errors.Count != 0)) report.Errors.Add("one or more worker samples failed");
       if (report.Raw.Where(s => s.Scenario.StartsWith("font:", StringComparison.Ordinal)).Any(s => !s.GlyphsAvailable) || report.Raw.Where(s => s.Scenario == "custom-comic-neue").Any(s => !s.GlyphsAvailable)) report.Errors.Add("one or more LocalTypeface corpora were not confirmed by cmap");
-      var switching = report.Raw.FirstOrDefault(s => s.Scenario == "global-batch"); if (switching != null && (!switching.SwitchingSequence.All(n => switching.SelectedFaces.Contains(n)) || switching.GlobalFaces.Count != 4 || switching.GlobalFaces.Any(f => !f.CmapValidated || !f.LocalTypeface || !f.DrawSucceeded))) report.Errors.Add("global switching did not prove four cmap-validated LocalTypeface renders");
+      foreach (var sample in report.Raw.Where(s => s.Scenario is "global-batch" or "custom-comic-neue")) {
+        if (sample.SwitchingSequence.Length != 4 || !sample.SwitchingSequence.All(sample.SelectedFaces.Contains)
+            || sample.GlobalFaces.Count != 4
+            || sample.GlobalFaces.Any(f => !f.CmapValidated || !f.LocalTypeface || !f.DrawSucceeded))
+          report.Errors.Add(sample.Scenario + " did not prove four cmap-validated LocalTypeface renders");
+      }
       Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!); File.WriteAllText(output, JsonSerializer.Serialize(report, Json)); Console.WriteLine($"font profile: {output} ({report.Raw.Count} raw samples)"); if (report.Errors.Count != 0) Environment.ExitCode = 2;
     }
     public static void Worker(string scenario, string[] args) {
@@ -124,6 +129,9 @@ namespace CSharpMath.Rendering.Benchmarks {
       }
 
       int iterationsToRun = System.Math.Max(iterations, faces.Length);
+      // Keep report storage growth outside each retained-memory measurement.
+      result.SelectedFaces.EnsureCapacity(checked(iterationsToRun * batches));
+      result.GlobalFaces.EnsureCapacity(faces.Length);
       for (int batch = 0; batch < batches; batch++) {
         long batchBefore = GC.GetTotalMemory(true);
         for (int i = 0; i < iterationsToRun; i++) {
@@ -132,15 +140,16 @@ namespace CSharpMath.Rendering.Benchmarks {
           RenderLocalCorpus(evidence.RequestedCorpus, faces[selected]);
           evidence.LocalTypeface = true;
           RenderMixedText(Mixed);
+          if (!evidence.DrawSucceeded) result.GlobalFaces.Add(evidence);
           evidence.DrawSucceeded = true;
           result.SelectedFaces.Add(evidence.Face);
-          if (!result.GlobalFaces.Any(f => f.Face == evidence.Face)) result.GlobalFaces.Add(evidence);
         }
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
+        var retained = GC.GetTotalMemory(true) - batchBefore;
         result.Batches.Add(new BatchResult {
-          Number = batch, RetainedManagedBytesAfterGc = GC.GetTotalMemory(true) - batchBefore
+          Number = batch, RetainedManagedBytesAfterGc = retained
         });
       }
       result.ExercisedPaths.Add("repeated local-face switching with cmap-validated corpora");
