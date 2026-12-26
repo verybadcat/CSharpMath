@@ -328,6 +328,16 @@ namespace CSharpMath.Editor {
           return owner.LevelUpWithSubIndex(branch, index);
         }
 
+        static MathListIndex TableStop(MathListIndex owner, Atoms.Table table, int row, int column, bool right) {
+          for (; row >= 0 && row < table.NRows; row += right ? 1 : -1) {
+            var cells = table.Cells[row];
+            if (column >= 0 && column < cells.Count)
+              return owner.TableCell(row, column, new(right ? 0 : cells[column].Count));
+            column = right || row == 0 ? 0 : table.Cells[row - 1].Count - 1;
+          }
+          return right ? owner.Next : owner;
+        }
+
         MathListIndex? Step(bool moveRight) {
           var adjacent = moveRight ? MathList.AtomAt(_insertionIndex) : MathList.AtomAt(_insertionIndex.Previous);
           var terminalPlaceholder = moveRight
@@ -336,17 +346,24 @@ namespace CSharpMath.Editor {
             }
             && MathList.AtomAt(_insertionIndex.Next) is null;
           if (adjacent is not null && !terminalPlaceholder) {
+            var owner = moveRight ? _insertionIndex : _insertionIndex.Previous!;
             Span<MathListSubIndexType> branches = stackalloc MathListSubIndexType[5];
             var branchCount = Branches(adjacent, HorizontalNavigationMode, branches);
             if (branchCount == 0)
               return moveRight ? _insertionIndex.Next : _insertionIndex.Previous;
-            var owner = moveRight ? _insertionIndex : _insertionIndex.Previous!;
             return Enter(owner, adjacent, moveRight ? branches[0] : branches[branchCount - 1], !moveRight);
           }
 
           var ownerIndex = _insertionIndex.LevelDown();
           if (ownerIndex is null)
             return _insertionIndex; // root boundary
+          if (_insertionIndex.FinalSubIndexType == MathListSubIndexType.TableCell) {
+            var rowIndex = ownerIndex.LevelDown()!;
+            var tableIndex = rowIndex.LevelDown()!;
+            if (MathList.AtomAt(tableIndex) is Atoms.Table table)
+              return TableStop(tableIndex, table, rowIndex.FinalIndex,
+                ownerIndex.FinalIndex + (moveRight ? 1 : -1), moveRight);
+          }
           var ownerAtom = MathList.AtomAt(ownerIndex);
           if (ownerAtom is null)
             return _insertionIndex;
@@ -390,12 +407,73 @@ namespace CSharpMath.Editor {
           break;
         }
       }
+      // Tables use an explicit row/column path; this keeps vertical movement
+      // independent of the display tree (which may contain empty cells).
+      static MathList? ChildList(MathAtom atom, MathListSubIndexType type) => type switch {
+        MathListSubIndexType.Superscript => atom.Superscript,
+        MathListSubIndexType.Subscript => atom.Subscript,
+        MathListSubIndexType.Numerator when atom is Atoms.Fraction f => f.Numerator,
+        MathListSubIndexType.Denominator when atom is Atoms.Fraction f => f.Denominator,
+        MathListSubIndexType.Radicand when atom is Atoms.Radical r => r.Radicand,
+        MathListSubIndexType.Degree when atom is Atoms.Radical r => r.Degree,
+        MathListSubIndexType.Inner when atom is Atoms.Inner i => i.InnerList,
+        _ => null,
+      };
+
+      MathListIndex FindTable(MathList list, MathListIndex index, bool down, out bool handled) {
+        handled = false;
+        if (index.AtomIndex < 0 || index.AtomIndex >= list.Count || index.SubIndexInfo is not { } info)
+          return index;
+        var atom = list[index.AtomIndex];
+        if (info.SubIndexType == MathListSubIndexType.TableRow
+          && atom is Atoms.Table table
+          && info.SubIndex.SubIndexInfo is (MathListSubIndexType.TableColumn, var column)
+          && column.SubIndexInfo is (MathListSubIndexType.TableCell, var cell)) {
+          if (info.SubIndex.AtomIndex < 0 || info.SubIndex.AtomIndex >= table.Cells.Count
+            || column.AtomIndex < 0 || column.AtomIndex >= table.Cells[info.SubIndex.AtomIndex].Count) {
+            handled = true;
+            return index;
+          }
+          // Prefer a nested table in the current cell, retaining this complete prefix.
+          var cellResult = FindTable(table.Cells[info.SubIndex.AtomIndex][column.AtomIndex], cell, down, out handled);
+          if (handled)
+            return new(index.AtomIndex, (info.SubIndexType,
+              new(info.SubIndex.AtomIndex, (MathListSubIndexType.TableColumn,
+                new(column.AtomIndex, (MathListSubIndexType.TableCell, cellResult))))));
+          var row = info.SubIndex.AtomIndex;
+          var sourceColumn = column.AtomIndex;
+          var targetRow = row + (down ? 1 : -1);
+          while (targetRow >= 0 && targetRow < table.NRows && table.Cells[targetRow].Count == 0)
+            targetRow += down ? 1 : -1;
+          if (targetRow < 0 || targetRow >= table.NRows) { handled = true; return index; }
+          var targetColumn = Math.Min(sourceColumn, table.Cells[targetRow].Count - 1);
+          var targetCell = table.Cells[targetRow][targetColumn];
+          var targetCaret = Math.Max(0, Math.Min(cell.AtomIndex, targetCell.Count));
+          var candidate = new MathListIndex(index.AtomIndex).TableCell(targetRow, targetColumn, new MathListIndex(targetCaret));
+          handled = true;
+          return candidate;
+        }
+        var child = ChildList(atom, info.SubIndexType);
+        if (child is null) return index;
+        var nested = FindTable(child, info.SubIndex, down, out handled);
+        return handled ? new(index.AtomIndex, (info.SubIndexType, nested)) : index;
+      }
+      bool MoveCursorInTable(bool down) {
+        var result = FindTable(MathList, _insertionIndex, down, out var handled);
+        if (handled && result != _insertionIndex) {
+          if (ClosestPointToIndex(_insertionIndex) is PointF point && Display?.Width > 0)
+            result = VerticalIndexAtPoint(result, point) ?? result;
+          _insertionIndex = result;
+        }
+        return handled;
+      }
       void MoveToSibling(MathListIndex from, MathListSubIndexType type) {
         var target = from.LevelDown()!.LevelUpWithSubIndex(type, 0);
         _insertionIndex = ClosestPointToIndex(_insertionIndex) is PointF sourcePoint
           ? VerticalIndexAtPoint(target, sourcePoint) ?? target : target;
       }
       void MoveCursorUp() {
+        if (MoveCursorInTable(false)) return;
         if (Display is null) RecreateDisplayFromMathList();
         if (MathList.AtomAt(_insertionIndex) is Atoms.Placeholder { Superscript: { Count: var superCount } } && superCount > 0) {
           _insertionIndex = _insertionIndex.LevelUpWithSubIndex(MathListSubIndexType.Superscript, 0);
@@ -462,6 +540,7 @@ namespace CSharpMath.Editor {
         }
       }
       void MoveCursorDown() {
+        if (MoveCursorInTable(true)) return;
         if (Display is null) RecreateDisplayFromMathList();
         if (MathList.AtomAt(_insertionIndex) is Atoms.Placeholder { Subscript: { Count: var subCount } } && subCount > 0) {
           _insertionIndex = _insertionIndex.LevelUpWithSubIndex(MathListSubIndexType.Subscript, 0);
