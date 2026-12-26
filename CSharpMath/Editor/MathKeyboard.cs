@@ -269,8 +269,7 @@ namespace CSharpMath.Editor {
 
       void MoveCursorHorizontal(bool right) {
         // Horizontal navigation is a walk over the ordered branches of the
-        // adjacent compound atom.  Keeping this order in one place makes
-        // entry and exit exact inverses for every navigation policy.
+        // adjacent compound atom. Entry and exit use the same branch order.
         static bool HasContent(MathList list) => list.IsNonEmpty();
         static int Branches(MathAtom atom, MathKeyboardHorizontalNavigationMode mode,
           Span<MathListSubIndexType> branches) {
@@ -361,6 +360,12 @@ namespace CSharpMath.Editor {
               break;
             }
           var nextBranch = currentBranch + (moveRight ? 1 : -1);
+          // Historically Left skips empty siblings inside a compound. Entry
+          // from outside still visits the last field, even when it is empty.
+          if (!moveRight && HorizontalNavigationMode == MathKeyboardHorizontalNavigationMode.Exhaustive)
+            while (nextBranch >= 0 && branchesAtOwner[nextBranch] != MathListSubIndexType.BetweenBaseAndScripts
+              && BranchList(ownerAtom, branchesAtOwner[nextBranch]).IsEmpty())
+              nextBranch--;
           if (currentBranch >= 0 && nextBranch >= 0 && nextBranch < branchCountAtOwner)
             return Enter(ownerIndex, ownerAtom, branchesAtOwner[nextBranch], !moveRight);
           return moveRight ? ownerIndex.Next : ownerIndex;

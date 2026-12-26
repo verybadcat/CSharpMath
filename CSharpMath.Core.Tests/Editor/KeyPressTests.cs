@@ -168,6 +168,34 @@ namespace CSharpMath.Core.EditorTests {
       Assert.Equal(MathListSubIndexType.Degree, keyboard.InsertionIndex.FinalSubIndexType);
     }
 
+    [Theory]
+    [InlineData(@"\frac{}{b}", MathListSubIndexType.Denominator, 0)]
+    [InlineData(@"\frac{}{}^2", MathListSubIndexType.BetweenBaseAndScripts, 1)]
+    [InlineData(@"\sqrt{}^2", MathListSubIndexType.BetweenBaseAndScripts, 1)]
+    [InlineData(@"\left(\right)^2", MathListSubIndexType.BetweenBaseAndScripts, 1)]
+    public void LeftSkipsEmptyPreviousField(string latex, MathListSubIndexType start, int offset) {
+      using var keyboard = new MathKeyboard<TestFont, TGlyph>(context, new TestFont());
+      var (list, error) = Atom.LaTeXParser.MathListFromLaTeX(latex);
+      Assert.Null(error);
+      keyboard.MathList.Append(list);
+      keyboard.InsertionIndex = new MathListIndex(0).LevelUpWithSubIndex(start, offset);
+      keyboard.KeyPress(K.Left);
+      Assert.Equal(new MathListIndex(0), keyboard.InsertionIndex);
+    }
+
+    [Theory]
+    [InlineData(@"\sqrt[3]{}^2", MathListSubIndexType.Degree)]
+    [InlineData(@"\frac{a}{}^2", MathListSubIndexType.Numerator)]
+    public void LeftSkipsEmptyFieldFromScriptBoundary(string latex, MathListSubIndexType target) {
+      using var keyboard = new MathKeyboard<TestFont, TGlyph>(context, new TestFont());
+      var (list, error) = Atom.LaTeXParser.MathListFromLaTeX(latex);
+      Assert.Null(error);
+      keyboard.MathList.Append(list);
+      keyboard.InsertionIndex = new MathListIndex(0).LevelUpWithSubIndex(MathListSubIndexType.BetweenBaseAndScripts, 1);
+      keyboard.KeyPress(K.Left);
+      Assert.Equal(new MathListIndex(0).LevelUpWithSubIndex(target, 1), keyboard.InsertionIndex);
+    }
+
     [Fact]
     public void NoDuplicateValues() {
       var names = Enum.GetNames(typeof(K));
