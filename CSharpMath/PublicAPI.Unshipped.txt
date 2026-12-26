@@ -1,8 +1,4 @@
 #nullable enable
-abstract CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackBottomShiftDown(TFont font) -> float
-abstract CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackGapAboveMin(TFont font) -> float
-abstract CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackGapBelowMin(TFont font) -> float
-abstract CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackTopShiftUp(TFont font) -> float
 CSharpMath.Atom.Atoms.Box
 CSharpMath.Atom.Atoms.Box.Box() -> void
 CSharpMath.Atom.Atoms.Box.Clone(bool finalize) -> CSharpMath.Atom.Atoms.Box!
@@ -208,6 +204,10 @@ virtual CSharpMath.Atom.MathAtom.FontStyle.get -> CSharpMath.Atom.FontStyle
 virtual CSharpMath.Atom.MathAtom.FontStyle.set -> void
 virtual CSharpMath.Atom.MathAtom.Nucleus.get -> string!
 virtual CSharpMath.Atom.MathAtom.Nucleus.set -> void
+virtual CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackBottomShiftDown(TFont font) -> float
+virtual CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackGapAboveMin(TFont font) -> float
+virtual CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackGapBelowMin(TFont font) -> float
+virtual CSharpMath.Display.FrontEnd.FontMathTable<TFont, TGlyph>.StretchStackTopShiftUp(TFont font) -> float
 *REMOVED*CSharpMath.Atom.MathAtom.FontStyle.get -> CSharpMath.Atom.FontStyle
 *REMOVED*CSharpMath.Atom.MathAtom.FontStyle.set -> void
 *REMOVED*CSharpMath.Atom.MathAtom.Nucleus.get -> string!

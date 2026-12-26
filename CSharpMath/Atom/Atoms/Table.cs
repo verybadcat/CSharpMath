@@ -29,6 +29,7 @@ namespace CSharpMath.Atom.Atoms {
       InterRowAdditionalSpacing = InterRowAdditionalSpacing,
       Environment = Environment,
       CellStyle = CellStyle,
+      AlignmentPairs = AlignmentPairs,
       VerticalLines = VerticalLines.ToList(),
       HorizontalLines = HorizontalLines.ToList(),
       ColumnSpans = ColumnSpans.Select(row => row.ToList()).ToList(),
@@ -70,6 +71,7 @@ namespace CSharpMath.Atom.Atoms {
     public string? Environment { get; set; }
     /// <summary>Number of rows</summary>
     public int NRows => Cells.Count;
+    internal int? AlignmentPairs { get; set; }
     /// <summary>Number of columns</summary>
     public int NColumns => NRows == 0 ? 0 : Cells.Select((row, i) => row.Select((_, j) => GetColumnSpan(i, j)).Sum()).DefaultIfEmpty(0).Max();
     public void SetCell(MathList list, int iRow, int iColumn) {
@@ -89,7 +91,7 @@ namespace CSharpMath.Atom.Atoms {
         Alignments.SequenceEqual(otherTable.Alignments) &&
         InterColumnSpacing == otherTable.InterColumnSpacing &&
         InterRowAdditionalSpacing == otherTable.InterRowAdditionalSpacing &&
-        CellStyle == otherTable.CellStyle &&
+        CellStyle == otherTable.CellStyle && AlignmentPairs == otherTable.AlignmentPairs &&
         VerticalLines.SequenceEqual(otherTable.VerticalLines) &&
         HorizontalLines.SequenceEqual(otherTable.HorizontalLines) &&
         ColumnSpans.SequenceEqual(otherTable.ColumnSpans, (a, b) => a.SequenceEqual(b)) &&
@@ -102,7 +104,7 @@ namespace CSharpMath.Atom.Atoms {
         InterColumnSpacing, InterRowAdditionalSpacing, CellStyle,
         (SequenceHash(VerticalLines), SequenceHash(HorizontalLines),
         NestedSequenceHash(ColumnSpans), NestedSequenceHash(SpanAlignments),
-        NestedSequenceHash(SpanSpecifications), Environment)).GetHashCode();
+        NestedSequenceHash(SpanSpecifications), Environment, AlignmentPairs)).GetHashCode();
     private static int NestedSequenceHash(IEnumerable<IEnumerable<MathList>> rows) =>
       SequenceHash(rows.Select(SequenceHash));
     private static int NestedSequenceHash<T>(IEnumerable<IEnumerable<T>> rows) =>
