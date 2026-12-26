@@ -10,6 +10,22 @@ namespace CSharpMath.FontGenerator.Tests;
 public sealed class RendererRecordTests {
   private const int DirectoryOffset = RendererRecordCodec.HeaderSize;
   [Fact]
+  public void RejectsLossySectionTagsOnWrite() {
+    var section = new RendererSection("café", 1, new byte[] { 1 });
+    var face = new RendererFace("test.otf", new byte[32], new[] { section });
+    Assert.Throws<InvalidDataException>(() => RendererRecordCodec.Serialize(face));
+  }
+
+  [Fact]
+  public void RejectsLossySectionTagsOnRead() {
+    using var source = new TempFile(new byte[] { 1 });
+    var bytes = RendererRecordCodec.Serialize(RendererRecordCodec.Build(source.Path));
+    bytes[DirectoryOffset] = 0xff;
+    using var blob = new TempFile(bytes);
+    Assert.Throws<InvalidDataException>(() => RendererRecordCodec.ReadAndValidate(blob.Path, source.Path));
+  }
+
+  [Fact]
   public void SyntheticRecordRoundTripsByteForByteAndIsOrdered() {
     using var source = new TempFile(new byte[] { 1, 2, 3 });
     var hash = SHA256.HashData(File.ReadAllBytes(source.Path));
@@ -31,6 +47,13 @@ public sealed class RendererRecordTests {
     foreach (var name in new[] { "latinmodern-math", "AMS-Capital-Blackboard-Bold", "cyrillic-modern-nmr10" }) {
       var source = Path.Combine(dir, name + ".otf");
       var first = RendererRecordCodec.Serialize(RendererRecordCodec.Build(source));
+      var compiled = name switch {
+        "latinmodern-math" => Generated.BundledFontPrototype.latinmodern_math,
+        "AMS-Capital-Blackboard-Bold" => Generated.BundledFontPrototype.AMS_Capital_Blackboard_Bold,
+        "cyrillic-modern-nmr10" => Generated.BundledFontPrototype.cyrillic_modern_nmr10,
+        _ => throw new InvalidOperationException()
+      };
+      Assert.Equal(first, compiled);
       using var blob = new TempFile(first);
       Assert.Equal(first, RendererRecordCodec.Serialize(RendererRecordCodec.ReadAndValidate(blob.Path, source)));
     }
