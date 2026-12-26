@@ -180,6 +180,18 @@ namespace CSharpMath.Rendering.Text.Tests {
       Assert.Equal(@"\textsf{\textbf{\textit{x}}}", TextLaTeXParser.TextAtomToLaTeX(atom).ToString());
     }
 
+    [Theory]
+    [InlineData(Atom.FontFamily.Default, null, null, null)]
+    [InlineData(null, Atom.FontWeight.Regular, null, null)]
+    [InlineData(null, null, Atom.FontPosture.Upright, null)]
+    [InlineData(null, null, null, Atom.FontCapitals.Normal)]
+    public void PartialResetsCannotBeLostDuringSerialization(Atom.FontFamily? family, Atom.FontWeight? weight,
+      Atom.FontPosture? posture, Atom.FontCapitals? capitals) {
+      var change = new Atom.TextStyleChange(family, weight, posture, capitals);
+      var atom = new TextAtom.Style(new TextAtom.Text("x"), change);
+      Assert.Throws<InvalidOperationException>(() => TextLaTeXParser.TextAtomToLaTeX(atom));
+    }
+
     [Fact]
     public void UnsupportedTextAxesFailSerializationExplicitly() {
       var atom = new TextAtom.Style(new TextAtom.Text("x"), new Atom.TextStyleChange(
