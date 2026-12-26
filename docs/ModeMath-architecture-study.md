@@ -6,18 +6,19 @@ ModeMath is a useful source of focused techniques, not a replacement architectur
 
 ## Reproducibility
 
-The comparison used CSharpMath revision `e1cb9d62` (full commit `e1cb9d6270289ec1903022ba7a3275ba52a3d819`, origin/master) and ModeMath revision `1ba976e0125fa03f41d6fe4f5aa4c60df89cfb10`, on Windows `10.0.19045`, `win-x64`, .NET SDK `10.0.302` and runtime `10.0.10`. The ModeMath library build was clean. The capture workflow requires both source checkouts to be at these commits; it permits only the untracked study artifacts in the CSharpMath worktree and rejects tracked product/harness changes. The solution test-project restore has an `NU1605` dependency caveat; with `-p:NoWarn=NU1605`, ModeMath tests were `630/630` and CSharpMath Core tests were `1515/1515`.
+The comparison used CSharpMath revision `e1cb9d62` (full commit `e1cb9d6270289ec1903022ba7a3275ba52a3d819`, origin/master) and ModeMath revision `1ba976e0125fa03f41d6fe4f5aa4c60df89cfb10`, on Windows `10.0.19045`, `win-x64`, .NET SDK `10.0.302` and runtime `10.0.10`. The ModeMath library build was clean. The capture workflow requires both source checkouts to be at these commits. Keep the study harness in a separate checkout and follow the [pinned build instructions](../research/ModeMathStudyBench/README.md). The solution test-project restore has an `NU1605` dependency caveat; with `-p:NoWarn=NU1605`, ModeMath tests were `630/630` and CSharpMath Core tests were `1515/1515`.
 
 Representative commands (use local variables for paths):
 
 ```powershell
 $ModeMathRoot = 'C:\path\to\ModeMath-1ba976e'
 $ModeMathPackages = 'C:\path\to\ModeMath-packages'
+$CSharpMathRoot = 'C:\path\to\CSharpMath-e1cb9d6'
 dotnet build "$ModeMathRoot\ModeMath\ModeMath.fsproj" -c Release
 dotnet test "$ModeMathRoot\ModeMath.slnx" -c Release -p:NoWarn=NU1605
-dotnet test CSharpMath.Core.Tests\CSharpMath.Core.Tests.csproj -c Release -p:NoWarn=NU1605
-dotnet restore research\ModeMathStudyBench\ModeMathStudyBench.fsproj --source $ModeMathPackages --source https://api.nuget.org/v3/index.json -p:NoWarn=NU1605
-dotnet build research\ModeMathStudyBench\ModeMathStudyBench.fsproj -c Release --no-restore -p:GeneratePackageOnBuild=false
+dotnet test "$CSharpMathRoot\CSharpMath.Core.Tests\CSharpMath.Core.Tests.csproj" -c Release -p:NoWarn=NU1605
+dotnet restore research\ModeMathStudyBench\ModeMathStudyBench.fsproj "-p:CSharpMathRoot=$CSharpMathRoot" --source $ModeMathPackages --source https://api.nuget.org/v3/index.json -p:NoWarn=NU1605
+dotnet build research\ModeMathStudyBench\ModeMathStudyBench.fsproj "-p:CSharpMathRoot=$CSharpMathRoot" -c Release --no-restore -p:GeneratePackageOnBuild=false
 ```
 
 The study-only package is `ModeMath.0.12.0-csharpmath-study.1ba976e.nupkg`; verify its SHA-256 as `0B03977732F2CE13EC9A290DD28A30DAFEF48E81ED36FC0B38670B4342700926` before restore. The capture script enforces the exact filename, hash, package version, clean source checkout, and pinned source revision, then restores/builds the Release harness from that local package before `--no-build` capture. The unique prerelease version prevents a silent fallback to public `0.12.0`.

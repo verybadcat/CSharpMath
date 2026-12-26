@@ -39,7 +39,7 @@ let measure name iterations action =
     {
         Name = name
         Iterations = iterations
-        ElapsedNanoseconds = stopwatch.ElapsedTicks * 1_000_000_000L / Stopwatch.Frequency
+        ElapsedNanoseconds = int64 stopwatch.Elapsed.TotalNanoseconds
         AllocatedBytes = allocated
         RetainedBytes = GC.GetTotalMemory(true) - retainedBefore
         Gen0 = GC.CollectionCount(0) - gen0
@@ -130,8 +130,12 @@ let steadyCSharpMath () =
     |> print
 
 match Environment.GetCommandLineArgs() |> Array.tryLast with
+| Some "environment" ->
+    printfn "%s" (System.Text.Json.JsonSerializer.Serialize(
+        {| runtime = Environment.Version.ToString()
+           rid = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier |}))
 | Some "cold-modemath" -> coldModeMath ()
 | Some "cold-csharpmath" -> coldCSharpMath ()
 | Some "steady-modemath" -> steadyModeMath ()
 | Some "steady-csharpmath" -> steadyCSharpMath ()
-| _ -> failwith "Expected cold-modemath, cold-csharpmath, steady-modemath, or steady-csharpmath"
+| _ -> failwith "Expected environment, cold-modemath, cold-csharpmath, steady-modemath, or steady-csharpmath"

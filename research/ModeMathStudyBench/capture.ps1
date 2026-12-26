@@ -49,8 +49,12 @@ try {
     if ((Get-FileHash $restoredPackage.FullName -Algorithm SHA256).Hash -ne $modeMathPackageSha256) { throw 'Restored package hash does not match validated source package' }
     & dotnet build $project $productProperty -c Release --no-restore -p:RestorePackagesPath=$restorePackagesPath -p:GeneratePackageOnBuild=false
     if ($LASTEXITCODE -ne 0) { throw 'Harness Release build failed' }
-$runtime = ((& dotnet --list-runtimes | Select-String 'Microsoft.NETCore.App 10\.').Line -split ' ')[1]
-$meta = [ordered]@{ record = 'metadata'; modeMathRevision = $modeMathRevision; csharpMathRevision = $csharpRevision; harnessRevision = $harnessRevision; os = [Environment]::OSVersion.VersionString; runtime = $runtime; sdk = (& dotnet --version).Trim(); rid = 'win-x64'; configuration = 'Release'; font = 'ModeMath Layout 32 px / CSharpMath FontSize 24 pt at 96 DPI'; corpus = @('x^2 + y_1', '\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}', '\int_0^1 x^2\,dx'); iterations = @{ parse = 10000; layout = 5000; draw = 2000; editor = 2000 }; packageFile = $package.Name; packageSha256 = $packageHash }
+    # Ask the actual benchmark process which runtime and platform it selected.
+    $environmentJson = & dotnet run --project $project $productProperty -c Release --no-build -- environment
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot read the benchmark environment' }
+    $environment = $environmentJson | ConvertFrom-Json
+    if (-not $environment.runtime -or -not $environment.rid) { throw 'Incomplete benchmark environment' }
+    $meta = [ordered]@{ record = 'metadata'; modeMathRevision = $modeMathRevision; csharpMathRevision = $csharpRevision; harnessRevision = $harnessRevision; os = [Environment]::OSVersion.VersionString; runtime = $environment.runtime; sdk = (& dotnet --version).Trim(); rid = $environment.rid; configuration = 'Release'; font = 'ModeMath Layout 32 px / CSharpMath FontSize 24 pt at 96 DPI'; corpus = @('x^2 + y_1', '\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}', '\int_0^1 x^2\,dx'); iterations = @{ parse = 10000; layout = 5000; draw = 2000; editor = 2000 }; packageFile = $package.Name; packageSha256 = $packageHash }
 Set-Content -Path $Output -Value ($meta | ConvertTo-Json -Compress) -Encoding utf8
 function Invoke-Capture($library, $mode, $sample) {
     $lines = & dotnet run --project $project $productProperty -c Release --no-build -- $mode 2>&1
