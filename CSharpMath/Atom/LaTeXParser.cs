@@ -60,6 +60,30 @@ namespace CSharpMath.Atom {
       r ??= new MathList();
       MathAtom? prevAtom = null;
       while (HasCharacters) {
+        if (TextMode && Chars[NextChar] == '$') {
+          NextChar++;
+          if (HasCharacters && Chars[NextChar] == '$')
+            return "Display math delimiters $$ are not allowed inside text";
+          var oldTextMode = TextMode;
+          var oldFontStyle = CurrentFontStyle;
+          TextMode = false;
+          CurrentFontStyle = FontStyle.Default;
+          Result<MathList> inlineMath;
+          try {
+            inlineMath = BuildInternal(false, '$');
+          } finally {
+            TextMode = oldTextMode;
+            CurrentFontStyle = oldFontStyle;
+          }
+          var (content, inlineError) = inlineMath;
+          if (inlineError != null) return inlineError;
+          prevAtom = Inner.InlineTextMath(content);
+          r.Add(prevAtom);
+          if (oneCharOnly) return r;
+          continue;
+        }
+        if (stopChar == '$' && Chars[NextChar] == '}')
+          return "Expected character not found: $";
         MathAtom? atom = null;
         if (Chars[NextChar] == stopChar && stopChar > '\0') {
           NextChar++;
@@ -539,6 +563,11 @@ namespace CSharpMath.Atom {
             MathListToLaTeX(radical.Radicand, builder, currentFontStyle);
             builder.Append('}');
             break;
+          case Inner { IsInlineTextMath: true } inlineMath:
+            builder.Append(@"\text{$");
+            MathListToLaTeX(inlineMath.InnerList, builder, FontStyle.Default);
+            builder.Append("$}");
+            break;
           case Inner { LeftBoundary: { Nucleus: null }, InnerList: var list, RightBoundary: { Nucleus: null } }:
             MathListToLaTeX(list, builder, currentFontStyle);
             break;
@@ -716,6 +745,9 @@ namespace CSharpMath.Atom {
             break;
           case { Nucleus: "\u2212" }:
             builder.Append('-');
+            break;
+          case { Nucleus: "$" }:
+            builder.Append(@"\$");
             break;
           case { Nucleus: var aNucleus }:
             builder.Append(aNucleus);
