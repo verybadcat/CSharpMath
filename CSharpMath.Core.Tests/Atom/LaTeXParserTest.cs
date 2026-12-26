@@ -66,6 +66,22 @@ namespace CSharpMath.Core.AtomTests {
     }
 
     [Fact]
+    public void TestUdotsPreservesOrdinaryNucleusInScriptsAndTables() {
+      var direct = Assert.IsType<Ordinary>(ParseLaTeX(@"\udots").Atoms[0]);
+      Assert.Equal("\u22F0", direct.Nucleus);
+      Assert.Equal(@"\udots ", LaTeXParser.MathListToLaTeX(new MathList(direct)).ToString());
+
+      var scripted = Assert.IsType<Ordinary>(ParseLaTeX(@"\udots^a_b").Atoms[0]);
+      Assert.Equal("\u22F0", scripted.Nucleus);
+      Assert.NotNull(scripted.Superscript);
+      Assert.NotNull(scripted.Subscript);
+
+      var matrix = Assert.IsType<Table>(ParseLaTeX(@"\begin{matrix}\udots&x\\y&\udots\end{matrix}").Atoms[0]);
+      Assert.Equal("\u22F0", matrix.Cells[0][0].Atoms.OfType<Ordinary>().Single().Nucleus);
+      Assert.Equal("\u22F0", matrix.Cells[1][1].Atoms.OfType<Ordinary>().Single().Nucleus);
+    }
+
+    [Fact]
     public void ControlWordDoesNotConsumeFollowingPunctuation() {
       var list = ParseLaTeX(@"\sin'");
 
@@ -95,22 +111,6 @@ namespace CSharpMath.Core.AtomTests {
       Assert.IsType<LargeOperator>(list[0]);
       Assert.IsType<BinaryOperator>(list[1]);
       Assert.Equal(@"\sin *", LaTeXParser.MathListToLaTeX(list).ToString());
-    }
-
-    [Fact]
-    public void TestUdotsPreservesOrdinaryNucleusInScriptsAndTables() {
-      var direct = Assert.IsType<Ordinary>(ParseLaTeX(@"\udots").Atoms[0]);
-      Assert.Equal("\u22F0", direct.Nucleus);
-      Assert.Equal(@"\udots ", LaTeXParser.MathListToLaTeX(new MathList(direct)).ToString());
-
-      var scripted = Assert.IsType<Ordinary>(ParseLaTeX(@"\udots^a_b").Atoms[0]);
-      Assert.Equal("\u22F0", scripted.Nucleus);
-      Assert.NotNull(scripted.Superscript);
-      Assert.NotNull(scripted.Subscript);
-
-      var matrix = Assert.IsType<Table>(ParseLaTeX(@"\begin{matrix}\udots&x\\y&\udots\end{matrix}").Atoms[0]);
-      Assert.Equal("\u22F0", matrix.Cells[0][0].Atoms.OfType<Ordinary>().Single().Nucleus);
-      Assert.Equal("\u22F0", matrix.Cells[1][1].Atoms.OfType<Ordinary>().Single().Nucleus);
     }
 
     /// new[] { Base list }, new[] { Script of first atom }, new[] { Script of first atom inside script of first atom }
