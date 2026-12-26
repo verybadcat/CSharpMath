@@ -1685,7 +1685,7 @@ a{LowSurrogate}a
       var clone = inner.Clone(false);
       Assert.True(inner.EqualsInner(clone));
       Assert.Equal(inner.GetHashCode(), clone.GetHashCode());
-      Assert.True(new HashSet<Inner> { inner }.Contains(clone));
+      Assert.Contains(clone, new HashSet<Inner> { inner });
     }
 
     [Fact]
