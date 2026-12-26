@@ -363,12 +363,15 @@ namespace CSharpMath.Editor {
       }
 
       void DeleteBackwards() {
-        // delete the last atom from the list
-        if (HasText && _insertionIndex.Previous is MathListIndex previous)
-          if (MathList.AtomAt(previous) is Atoms.LargeOperator op && _typedFunctions.TryGetValue(op, out var functionName))
-            ExpandFunction(previous, functionName, removeLastLetter: true);
-          else
-            _insertionIndex = MathList.RemoveAt(previous);
+        if (!HasText || _insertionIndex.Previous is not MathListIndex previous) return;
+        var atom = MathList.AtomAt(previous);
+        if (atom is Atoms.LargeOperator op && _typedFunctions.TryGetValue(op, out var functionName))
+          ExpandFunction(previous, functionName, removeLastLetter: true);
+        else {
+          _insertionIndex = MathList.RemoveAt(previous);
+          if (atom is not Atoms.Variable) return;
+        }
+        RecognizeTypedFunction();
       }
 
       // A function typed as ordinary letters is promoted to the same operator atom
@@ -435,7 +438,13 @@ namespace CSharpMath.Editor {
         lastLetter.Subscript.Append(atom.Subscript);
         _insertionIndex = ReplaceLeafIndex(_insertionIndex, start + letters.Length);
       }
-      void ExpandPreviousFunction() {
+      void ExpandAdjacentFunctions() {
+        // A tap can place the caret before a function without moving through it.
+        var index = _insertionIndex;
+        if (MathList.AtomAt(index) is Atoms.LargeOperator next && _typedFunctions.TryGetValue(next, out var nextName)) {
+          ExpandFunction(index, nextName, removeLastLetter: false);
+          _insertionIndex = index;
+        }
         if (_insertionIndex.Previous is MathListIndex previous &&
             MathList.AtomAt(previous) is Atoms.LargeOperator op && _typedFunctions.TryGetValue(op, out var name))
           ExpandFunction(previous, name, removeLastLetter: false);
@@ -443,11 +452,13 @@ namespace CSharpMath.Editor {
       void RecognizeTypedFunction() {
         var list = CurrentList();
         var end = _insertionIndex.FinalIndex;
-        if (end < list.Count && list[end] is Atoms.Variable) return;
         var start = end;
         const int maxFunctionNameLength = 7;
         while (start > 0 && end - start < maxFunctionNameLength && list[start - 1] is Atoms.Variable) start--;
         if (start > 0 && list[start - 1] is Atoms.Variable) return;
+        // An edit inside a name can restore the entire operator (e.g. sic|n → si|n).
+        while (end < list.Count && end - start < maxFunctionNameLength && list[end] is Atoms.Variable) end++;
+        if (end < list.Count && list[end] is Atoms.Variable) return;
         if (start == end) return;
         var letters = list.Atoms.GetRange(start, end - start);
         if (letters.Exists(a => a.Superscript.Count != 0 || a.Subscript.Count != 0)) return;
@@ -836,7 +847,7 @@ namespace CSharpMath.Editor {
         case MathKeyboardInput.SmallX:
         case MathKeyboardInput.SmallY:
         case MathKeyboardInput.SmallZ:
-          ExpandPreviousFunction();
+          ExpandAdjacentFunctions();
           InsertAtom(LaTeXSettings.AtomForCommand(new string((char)input, 1))
             ?? throw new InvalidCodePathException($"{nameof(LaTeXSettings.AtomForCommand)} returned null for {input}"));
           RecognizeTypedFunction();

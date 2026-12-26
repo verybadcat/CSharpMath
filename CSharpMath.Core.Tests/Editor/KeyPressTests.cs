@@ -422,7 +422,28 @@ namespace CSharpMath.Core.EditorTests {
     [T("sin^2x", K.SmallS, K.SmallI, K.SmallN, K.Power, K.D2, K.Right, K.SmallX)]
     [T("sinx", K.SmallX, K.Left, K.SmallS, K.SmallI, K.SmallN)]
     [T("cose", K.SmallC, K.SmallO, K.SmallS, K.SmallE, K.SmallC, K.Backspace)]
+    [T(@"\sin ", K.SmallS, K.SmallI, K.SmallN, K.SmallH, K.Backspace)]
+    [T(@"\cos ", K.SmallC, K.SmallO, K.SmallS, K.SmallH, K.Backspace)]
+    [T(@"\sin ", K.SmallS, K.SmallI, K.SmallN, K.SmallX, K.Backspace)]
+    [T(@"\sqrt{\sin }", K.SquareRoot, K.SmallS, K.SmallI, K.SmallN, K.SmallX, K.Backspace)]
+    [T("si", K.SmallS, K.SmallI, K.SmallN, K.SmallH, K.Backspace, K.Backspace)]
+    [T("asin", K.SmallA, K.SmallS, K.SmallI, K.SmallN, K.SmallX, K.Backspace)]
+    [T(@"\sin ", K.Sine, K.SmallX, K.Backspace)]
+    [T(@"\sin ", K.SmallS, K.SmallI, K.SmallN, K.Left, K.SmallC, K.Backspace)]
+    [T(@"\sin ", K.SmallS, K.SmallN, K.Left, K.SmallI)]
+    [T(@"\arcsin ", K.SmallS, K.SmallI, K.SmallN, K.Left, K.Left, K.Left, K.SmallA, K.SmallR, K.SmallC)]
+    [T("sinxyz", K.SmallX, K.SmallY, K.SmallZ, K.Left, K.Left, K.Left, K.SmallS, K.SmallI, K.SmallN)]
     public void TypedFunctions(string latex, params K[] inputs) => Test(latex, inputs);
+
+    [Fact]
+    public void PrefixAtStartOfTypedFunction() {
+      using var keyboard = new MathKeyboard<TestFont, TGlyph>(context, new TestFont());
+      keyboard.KeyPress(K.SmallS, K.SmallI, K.SmallN);
+      keyboard.InsertionIndex = new(0);
+      keyboard.KeyPress(K.SmallA, K.SmallR, K.SmallC);
+      Assert.Equal(@"\arcsin ", keyboard.LaTeX);
+      Assert.Equal(new MathListIndex(1), keyboard.InsertionIndex);
+    }
 
     [Fact]
     public void TypedFunctionDoesNotRewriteLongerIdentifier() {
