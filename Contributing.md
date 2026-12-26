@@ -11,6 +11,21 @@ As a contributor, you should have knowledge of news around the .NET community
 and suggest new platforms with future potentials for CSharpMath to support.
 Never get slowed down by dying platforms (e.g. Silverlight).
 
+Project structure
+-----------------
+Open [CSharpMath.slnx](CSharpMath.slnx) to explore the projects.
+
+- `CSharpMath` parses LaTeX into math lists and computes the layout. `CSharpMath.Evaluation` evaluates math lists with AngouriMath.
+- `CSharpMath.Rendering` uses Typography for fonts and exposes painters that draw through an `ICanvas` adapter.
+- The platform projects supply drawing backends or controls. Avalonia, .NET MAUI and Uno share [view code](CSharpMath.Xaml/Views.cs).
+- Projects ending in `.Example`, `.Tests` or `.Benchmarks` demonstrate the APIs, check their behavior or measure performance.
+
+Adding a platform
+-----------------
+If your platform exposes an `SKCanvas`, pass it to [SkiaSharp's MathPainter](CSharpMath.SkiaSharp/MathPainter.cs).
+For a different graphics library, implement [ICanvas](CSharpMath.Rendering/FrontEnd/ICanvas.cs) and use the [rendering painter](CSharpMath.Rendering/FrontEnd/MathPainter.cs).
+To supply your own font and graphics libraries, start with [TypesettingContext](CSharpMath/Display/FrontEnd/TypesettingContext.cs) and [IGraphicsContext](CSharpMath/Display/FrontEnd/IGraphicsContext.cs).
+
 Transparency
 ------------
 New issues and pull requests should be responded in a short time.

@@ -21,68 +21,97 @@ CSharpMath is a C# port of the wonderful <a href="https://github.com/kostub/iosM
 [GitHub-pre]: https://github.com/verybadcat/CSharpMath/releases
 [the WebAssembly version of CSharpMath.Uno.Example]: https://verybadcat.github.io/CSharpMath
 
-# Usage
+# Usage and Examples
 
-NuGet packages:
+Install the NuGet package for your platform.
+
 - [Avalonia](https://www.nuget.org/packages/CSharpMath.Avalonia/absoluteLatest)
 - [MAUI](https://www.nuget.org/packages/CSharpMath.Maui/absoluteLatest)
 - [SkiaSharp](https://www.nuget.org/packages/CSharpMath.SkiaSharp/absoluteLatest)
 - [Uno](https://www.nuget.org/packages/CSharpMath.Uno/absoluteLatest)
 - [VectSharp](https://www.nuget.org/packages/CSharpMath.VectSharp/absoluteLatest)
 
-Other independent projects:
-- For WPF, consider checking out https://github.com/ForNeVeR/xaml-math.
-- For Unity3D, consider checking out https://assetstore.unity.com/packages/tools/gui/texdraw-51426. (paid: USD$60)
+For WPF, see the independent [XAML-Math project](https://github.com/ForNeVeR/xaml-math). For Unity, see [TEXDraw](https://assetstore.unity.com/packages/tools/gui/texdraw-51426).
 
 ## Math
 
-Check out the "Example" and "Try" pages of [the WebAssembly version of CSharpMath.Uno.Example]!
+In Avalonia, .NET MAUI or Uno, set the `LaTeX` property of a `MathView` to the expression you want to display.
+For SkiaSharp, create a `MathPainter` and draw to a canvas or an image stream.
 
-Example code:
+### 1. CSharpMath.SkiaSharp
+```cs
+using CSharpMath.SkiaSharp;
+using SkiaSharp;
+
+var painter = new MathPainter { LaTeX = @"\frac{\sqrt{2}}{3}" };
+
+// Render to an encoded image stream when you need a PNG (or another supported format).
+using var png = painter.DrawAsStream()
+  ?? throw new System.InvalidOperationException("Unable to create the image surface.");
+
+// If you already have an SKCanvas, draw directly into it instead:
+// painter.Draw(someCanvas, 0, 0);
+```
+Use `DrawAsStream` for an encoded image; use `Draw` when the host application already owns an `SKCanvas`.
+    
+### 2. Migrating from Xamarin.Forms
+
+For Xamarin.Forms projects migrating to .NET MAUI, use `CSharpMath.Maui.MathView` in place of `CSharpMath.Forms.MathView`.
+
+### Platform examples
+
+Try the [Uno demo][the WebAssembly version of CSharpMath.Uno.Example] in your browser.
+
+See the example for your platform.
+
 - [Avalonia Example](CSharpMath.Avalonia.Example/Pages/MathViewPage.xaml)
 - [MAUI Example](CSharpMath.Maui.Example/TryPage.xaml)
-- [SkiaSharp Example](CSharpMath.SkiaSharp.Example/Program.cs) (same API for VectSharp)
+- [SkiaSharp Example](CSharpMath.SkiaSharp.Example/Program.cs)
 - [Uno Example](CSharpMath.Uno.Example/Pages/TryPage.xaml)
 
 ### MathButton
 
-For MAUI, you can make use of `CSharpMath.Maui.MathButton` to make a clickable math button. It wraps a `MathView` inside and will use its properties to draw math on the button. Refer to [this example](CSharpMath.Maui.Example/MathKeyboard.xaml). For Avalonia and Uno, their buttons already support wrapping arbitrary content, refer to [this example](CSharpMath.Avalonia.Example/Pages/MathButtonPage.xaml).
+In .NET MAUI, use [`MathButton`](CSharpMath.Maui.Example/MathKeyboard.xaml). In Avalonia and Uno, put a `MathView` inside a button as in the [Avalonia example](CSharpMath.Avalonia.Example/Pages/MathButtonPage.xaml).
 
 ## Text
 
-Check out the "Text" page of [the WebAssembly version of CSharpMath.Uno.Example]!
+Use `TextView` for paragraphs that mix text and math, or `TextPainter` to draw them directly.
 
-Example code:
+The [Uno demo][the WebAssembly version of CSharpMath.Uno.Example] has a Text page with examples.
+
+See the example for your platform.
+
 - [Avalonia Example](CSharpMath.Avalonia.Example/Pages/TextViewPage.xaml)
 - [MAUI Example](CSharpMath.Maui.Example/TextPage.xaml)
 - [Uno Example](CSharpMath.Uno.Example/Pages/TextPage.xaml)
-- [VectSharp Example](CSharpMath.VectSharp.Example/Program.cs) (same API for SkiaSharp)
+- [VectSharp Example](CSharpMath.VectSharp.Example/Program.cs)
 
 You can use `$`, `\(` and `\)` to delimit inline math and `$$`, `\[` and `\]` to delimit display math.
-There is also a `TextButton` for the MAUI equivalent of `MathButton`.
+In .NET MAUI, use `TextButton` to make the text clickable.
 
 ## Saving to an image file
 
-The image may be cut off, such as [this](CSharpMath.Rendering.Tests/MathDisplay/AccentOverF.png) and [this](CSharpMath.Rendering.Tests/TextLeft/WideDisplayMaths.png). However, it is directly usable for the majority of cases.
+Check the edges of exported images. Some [accents](CSharpMath.Rendering.Tests/MathDisplay/AccentOverF.png) and [wide equations](CSharpMath.Rendering.Tests/TextLeft/WideDisplayMaths.png) can be clipped.
 
-For SkiaSharp:
+With SkiaSharp, use `DrawAsStream` to get a PNG stream.
 ```cs
 using CSharpMath.SkiaSharp;
-var painter = new MathPainter { LaTeX = @"\frac23" }; // or TextPainter
-using var png = painter.DrawAsStream(); // defaults to PNG
+var painter = new MathPainter { LaTeX = @"\frac{2}{3}" }; // or TextPainter
+using var png = painter.DrawAsStream()
+  ?? throw new System.InvalidOperationException("Unable to create the image surface.");
 // or painter.DrawAsStream(format: SkiaSharp.SKEncodedImageFormat.Jpeg) for JPEG
 // or painter.DrawAsStream(format: SkiaSharp.SKEncodedImageFormat.Gif) for GIF
 // or painter.DrawAsStream(format: SkiaSharp.SKEncodedImageFormat.Bmp) for BMP
 // or... you get it.
 ```
-For MAUI:
+With .NET MAUI, write to a stream.
 ```cs
 using CSharpMath.Maui;
 var painter = someMathView.Painter; // or someTextView.Painter or new MathPainter { LaTeX = @"some LaTeX" }
 using var stream = new System.IO.MemoryStream();
 await painter.DrawToStreamAsync(stream); // defaults to PNG
 ```
-For Avalonia:
+With Avalonia, write a PNG to a stream.
 ```cs
 using CSharpMath.Avalonia;
 var painter = someMathView.Painter; // or someTextView.Painter
@@ -96,9 +125,10 @@ painter.DrawAsPng(someStream);
 ![Cell 7](CSharpMath.Rendering.Tests/MathDisplay/Matrix3.png)|![Cell 8](CSharpMath.Rendering.Tests/MathDisplay/IntegralColorBoxCorrect.png)|![Cell 9](CSharpMath.Rendering.Tests/MathDisplay/Taylor.png)
 
 ## Math editing and evaluation
-Check out the "Calculate" button on the "Try" page of [the WebAssembly version of CSharpMath.Uno.Example]! Supported evaluation operations can be found [here](CSharpMath.Evaluation/Evaluation.cs).
+Select **Calculate** on the Try page of the [Uno demo][the WebAssembly version of CSharpMath.Uno.Example] or explore the [supported operations](CSharpMath.Evaluation/Evaluation.cs).
 
-You can use a `CSharpMath.Rendering.FrontEnd.MathKeyboard` to process key presses and generate a `CSharpMath.Atom.MathList` or a LaTeX string. You can then call `CSharpMath.Evaluation.Evaluate` to get a `CSharpMath.Evaluation.MathItem`, which can be a `CSharpMath.Evaluation.MathItem.Entity` containing an `AngouriMath.Entity` that you can simplify, a `CSharpMath.Evaluation.Comma` containing a comma-delimited collection of `CSharpMath.Evaluation.MathItem`. For all uses of an `AngouriMath.Entity`, check out https://github.com/asc-community/AngouriMath.
+Use `CSharpMath.Rendering.FrontEnd.MathKeyboard` to turn key presses into a `MathList` or LaTeX string.
+`CSharpMath.Evaluation.Evaluate` returns a result containing a single expression or a comma-separated list. You can simplify individual expressions with [AngouriMath](https://github.com/asc-community/AngouriMath).
 
 ```cs
 var keyboard = new CSharpMath.Rendering.FrontEnd.MathKeyboard();
@@ -117,7 +147,7 @@ else
             break;
     }
 ```
-The evaluator used in Example projects is also exposed:
+Use `Interpret` to display the result as LaTeX.
 ```cs
 var keyboard = new CSharpMath.Rendering.FrontEnd.MathKeyboard();
 keyboard.KeyPress(CSharpMath.Editor.MathKeyboardInput.Sine, CSharpMath.Editor.MathKeyboardInput.SmallTheta);
@@ -169,52 +199,10 @@ Unfortunately, non-NuGet.org feeds do not support `.snupkg`s, so you will have t
 4. Extract the files to a folder
 5. Add the folder as a local NuGet feed to Visual Studio according to https://docs.microsoft.com/en-gb/nuget/consume-packages/install-use-packages-visual-studio#package-sources
 
-# Project structure
+# Contributing
 
-![Project structure](Projects.png)
+See the [contributor guide](Contributing.md) for the project structure, platform adapters and review process.
 
-🟥 Main functionality
-🟨 Tests, Examples, Benchmarks
-
-## Major processes of drawing LaTeX
-<!--
-quickchart.io is open source, here is the tracking issue for experimental GraphViz support:
-https://github.com/typpo/quickchart/issues/57
-
-https://quickchart.io/chart?chof=png&cht=gv&chl=graph{...}
-chof: chart format, defaults to SVG where text renders differently on different platforms, e.g. renders perfectly on Windows but not on Android, but PNG looks even worse
-cht: chart type, gv stands for GraphViz which produces organizational charts
-chl: chart labels, here a graph written in https://en.wikipedia.org/wiki/DOT_language is used. Special characters such as spaces and less-than symbols must be escaped to %20 and %3C respectively or GitHub markdown will fail to parse the URL
-
-For all uses and possible values of the API parameters, see https://developers.google.com/chart/image/docs/chart_params
--->
-<!--For some reason taillabel is the only way to position a label to the left-->
-![Major processes of drawing LaTeX](https://quickchart.io/chart?cht=gv&chl=digraph{edge[label="%20"];{rank=same;"string%20(LaTeX%20math)";"string%20(LaTeX%20text)"};"string%20(LaTeX%20math)"->"CSharpMath.Atom.MathList"[taillabel="CSharpMath.Atom.LaTeXParser.MathListFromLaTeX%20"];"CSharpMath.Atom.MathList"->"string%20(LaTeX%20math)"[label="CSharpMath.Atom.LaTeXParser.MathListToLaTeX"];"CSharpMath.Atom.MathList"->"CSharpMath.Evaluation.MathItem"[label="CSharpMath.Evaluation.Evaluate"];"CSharpMath.Evaluation.MathItem"->"CSharpMath.Atom.MathList"[taillabel="CSharpMath.Evaluation.Visualize%20%20"];"CSharpMath.Atom.MathList"->"CSharpMath.Display.IDisplay%3CTFont,%20TGlyph>"[label="CSharpMath.Display.Typesetter.CreateLine"];"string%20(LaTeX%20text)"->"CSharpMath.Rendering.Text.TextAtom"[label="CSharpMath.Rendering.Text.TextLaTeXParser.TextAtomFromLaTeX"];"CSharpMath.Rendering.Text.TextAtom"->"string%20(LaTeX%20text)"[taillabel="CSharpMath.Rendering.Text.TextLaTeXParser.TextAtomToLaTeX%20"];"CSharpMath.Rendering.Text.TextAtom"->"CSharpMath.Display.IDisplay%3CTFont,%20TGlyph>"[label="CSharpMath.Rendering.Text.TextTypesetter.Layout"];"CSharpMath.Display.IDisplay%3CTFont,%20TGlyph>"->"(Rendered%20output)"[label="CSharpMath.Display.IDisplay%3CTFont,%20TGlyph>.Draw"];"(Platform%20canvas)"->"CSharpMath.Rendering.FrontEnd.ICanvas"[label="%20CSharpMath.Rendering.FrontEnd.Painter%3CTCanvas,%20TContent,%20TColor>.WrapCanvas"];"CSharpMath.Rendering.FrontEnd.ICanvas"->"CSharpMath.Rendering.BackEnd.GraphicsContext"[label="%20new%20CSharpMath.Rendering.BackEnd.GraphicsContext"];"CSharpMath.Rendering.BackEnd.GraphicsContext"->"(Rendered%20output)"})
-
-# Extending to more platforms
-
-There are a few ways to extend this to more platforms:
-(Hopefully, you would not need to touch the core typesetting engine. If you do, we would consider that a bug.)
-
-### 1. Branching off from CSharpMath.Rendering (recommended)
-
-As CSharpMath.Rendering provides font lookup through [the Typography library](https://github.com/LayoutFarm/Typography), you would only need to write adapter classes to connect this library to your chosen graphics library.
-
-You would have to implement [ICanvas](CSharpMath.Rendering/FrontEnd/ICanvas.cs) and feed it into the Draw method of [MathPainter](CSharpMath.Rendering/FrontEnd/MathPainter.cs).
-
-### 2. Building on top of CSharpMath.SkiaSharp
-
-You can extend this library to other SkiaSharp-supported platforms by feeding the SKCanvas given in the OnPaintSurface override of a SkiaSharp view into the Draw method of [MathPainter](CSharpMath.SkiaSharp/MathPainter.cs).
-
-### 3. Forking from CSharpMath the project
-
-This path would require the most effort to implement, but allows you to plug in any font library and graphics library.
-
-You would have to define your own [TypesettingContext](CSharpMath/Display/FrontEnd/TypesettingContext.cs) and write an implementation of [IGraphicsContext](CSharpMath/Display/FrontEnd/IGraphicsContext.cs).
-
-The TypesettingContext in turn has several components, including choosing a font.
-
-      
 # Project needs
 
 We need more contributors! Maybe you can contribute something to this repository. Whether they are bug reports, feature proposals or pull requests, you are welcome to send them to us. We are sure that we will take a look at them!
@@ -227,7 +215,7 @@ Here is an idea list if you cannot think of anything right now:
 
 # License
 
-CSharpMath is licensed by [the MIT license](LICENSE).
+CSharpMath is licensed by [the MIT license](License).
 
 Dependency|Used by|License
 -|-|-
