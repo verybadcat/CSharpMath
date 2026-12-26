@@ -500,16 +500,11 @@ namespace CSharpMath.Atom {
     private static void MathListToLaTeX
       (MathList mathList, StringBuilder builder, TextStyle outerFontStyle) {
       var currentRelativeSize = RelativeSizeDeclaration.None;
-      bool MathAtomToLaTeX(MathAtom atom, StringBuilder builder,
+      static bool MathAtomToLaTeX(MathAtom atom, StringBuilder builder,
 #if !NETSTANDARD2_0 && !NET45
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
 #endif
         out string? command) {
-        if (atom.RelativeSizeDeclared || atom.RelativeSize != currentRelativeSize) {
-          builder.Append('\\').Append(atom.RelativeSize == RelativeSizeDeclaration.None
-            ? "normalsize" : LaTeXSettings.RelativeSizeNames[atom.RelativeSize]).Append(' ');
-          currentRelativeSize = atom.RelativeSize;
-        }
         if (LaTeXSettings.CommandForAtom(atom) is string name) {
           command = name;
           builder.Append(name);
@@ -565,8 +560,15 @@ namespace CSharpMath.Atom {
       var currentFontStyle = outerFontStyle;
       var openStyleGroups = 0;
       foreach (var atom in mathList) {
-        if (!currentFontStyle.Equals(atom.TextStyle)) {
+        var sizeChanged = atom.RelativeSizeDeclared || atom.RelativeSize != currentRelativeSize;
+        if (sizeChanged || !currentFontStyle.Equals(atom.TextStyle)) {
           builder.Append('}', openStyleGroups);
+          // Emit size changes outside font groups so they survive the closing brace.
+          if (sizeChanged) {
+            builder.Append('\\').Append(atom.RelativeSize == RelativeSizeDeclaration.None
+              ? "normalsize" : LaTeXSettings.RelativeSizeNames[atom.RelativeSize]).Append(' ');
+            currentRelativeSize = atom.RelativeSize;
+          }
           openStyleGroups = atom.TextStyle.Equals(outerFontStyle)
             ? 0
             : AppendStyleCommands(builder, outerFontStyle, atom.TextStyle);

@@ -69,7 +69,7 @@ namespace CSharpMath.Atom {
               break;
           }
           if ((prevNode, newNode) is (Number { Superscript.Count: 0, Subscript.Count: 0 } n, Number) &&
-              prevNode.TextStyle.Equals(newNode.TextStyle)) {
+              n.RelativeSize == newNode.RelativeSize && prevNode.TextStyle.Equals(newNode.TextStyle)) {
             n.Fuse(newNode);
             continue; // do not add the new node; we fused it instead.
           }

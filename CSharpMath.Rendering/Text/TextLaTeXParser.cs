@@ -497,19 +497,19 @@ BreakText(@"Here are some text $1 + 12 \frac23 \sqrt4$ $$Display$$ text")
           if (change.Posture == Atom.FontPosture.Slanted || change.Capitals == Atom.FontCapitals.SmallCapitals)
             throw new InvalidOperationException("Slanted and small-capitals serialization is deferred to #300.");
           var wrappers = new System.Collections.Generic.List<string>();
-          // The text parser represents \textnormal as an explicit Roman,
-          // regular, upright, normal reset. Emit its canonical single command,
-          // rather than nesting three equivalent reset commands.
           if (change.Family == Atom.FontFamily.Roman
               && change.Weight == Atom.FontWeight.Regular
               && change.Posture == Atom.FontPosture.Upright
               && change.Capitals == Atom.FontCapitals.Normal) {
-            b.Append(@"\textrm{");
+            b.Append(@"\textnormal{");
             TextAtomToLaTeX(t.Content, b);
             return b.Append('}');
           }
+          if (change.Family == Atom.FontFamily.Default || change.Weight == Atom.FontWeight.Regular ||
+              change.Posture == Atom.FontPosture.Upright || change.Capitals == Atom.FontCapitals.Normal)
+            throw new InvalidOperationException("This style reset has no supported text command.");
           if (change.Family is { } family)
-            wrappers.Add(family == Atom.FontFamily.Default ? "textrm" : family switch {
+            wrappers.Add(family switch {
               Atom.FontFamily.Roman => "textrm",
               Atom.FontFamily.SansSerif => "textsf",
               Atom.FontFamily.Monospace => "texttt",
@@ -518,10 +518,8 @@ BreakText(@"Here are some text $1 + 12 \frac23 \sqrt4$ $$Display$$ text")
               Atom.FontFamily.Blackboard => "textbb",
               _ => throw new InvalidCodePathException("Unknown semantic font family.")
             });
-          if (change.Weight is { } weight)
-            wrappers.Add(weight == Atom.FontWeight.Bold ? "textbf" : "textrm");
-          if (change.Posture is { } posture)
-            wrappers.Add(posture == Atom.FontPosture.Italic ? "textit" : "textrm");
+          if (change.Weight == Atom.FontWeight.Bold) wrappers.Add("textbf");
+          if (change.Posture == Atom.FontPosture.Italic) wrappers.Add("textit");
           foreach (var wrapper in wrappers) b.Append('\\').Append(wrapper).Append('{');
           TextAtomToLaTeX(t.Content, b);
           return b.Append('}', wrappers.Count);

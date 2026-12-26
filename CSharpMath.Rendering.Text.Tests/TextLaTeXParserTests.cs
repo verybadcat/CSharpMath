@@ -117,6 +117,14 @@ namespace CSharpMath.Rendering.Text.Tests {
       }), atom);
       Assert.Equal(input, TextLaTeXParser.TextAtomToLaTeX(atom).ToString());
     }
+    [Theory]
+    [InlineData(@"\textbf{\textnormal{x}}")]
+    [InlineData(@"\textit{\textnormal{x}}")]
+    public void NormalResetSurvivesNestedRoundTrip(string source) {
+      var atom = Parse(source);
+      Assert.Equal(atom, Parse(TextLaTeXParser.TextAtomToLaTeX(atom).ToString()));
+    }
+
     [Fact]
     public void StyleDefault() {
       var input = @"\textnormal abc";
@@ -126,7 +134,7 @@ namespace CSharpMath.Rendering.Text.Tests {
           Atom.FontFamily.Roman, Atom.FontWeight.Regular, Atom.FontPosture.Upright, Atom.FontCapitals.Normal)),
         new TextAtom.Text("bc"),
       }), atom);
-      Assert.Equal(@"\textrm{a}bc", TextLaTeXParser.TextAtomToLaTeX(atom).ToString());
+      Assert.Equal(@"\textnormal{a}bc", TextLaTeXParser.TextAtomToLaTeX(atom).ToString());
     }
     [Fact]
     public void NestedStylesComposeOnlyTheirOwnAxes() {
@@ -170,6 +178,18 @@ namespace CSharpMath.Rendering.Text.Tests {
         Atom.FontFamily.SansSerif, Atom.FontWeight.Bold, Atom.FontPosture.Italic, null);
       var atom = new TextAtom.Style(new TextAtom.Text("x"), change);
       Assert.Equal(@"\textsf{\textbf{\textit{x}}}", TextLaTeXParser.TextAtomToLaTeX(atom).ToString());
+    }
+
+    [Theory]
+    [InlineData(Atom.FontFamily.Default, null, null, null)]
+    [InlineData(null, Atom.FontWeight.Regular, null, null)]
+    [InlineData(null, null, Atom.FontPosture.Upright, null)]
+    [InlineData(null, null, null, Atom.FontCapitals.Normal)]
+    public void PartialResetsCannotBeLostDuringSerialization(Atom.FontFamily? family, Atom.FontWeight? weight,
+      Atom.FontPosture? posture, Atom.FontCapitals? capitals) {
+      var change = new Atom.TextStyleChange(family, weight, posture, capitals);
+      var atom = new TextAtom.Style(new TextAtom.Text("x"), change);
+      Assert.Throws<InvalidOperationException>(() => TextLaTeXParser.TextAtomToLaTeX(atom));
     }
 
     [Fact]
