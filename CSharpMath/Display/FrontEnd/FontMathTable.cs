@@ -78,6 +78,14 @@ namespace CSharpMath.Display.FrontEnd {
     public abstract float UpperLimitBaselineRiseMin(TFont font);
     public abstract float LowerLimitGapMin(TFont font);
     public abstract float LowerLimitBaselineDropMin(TFont font);
+    #region stretch stack (\overbrace / \underbrace and relatives)
+    // Older font adapters only supply ordinary stack metrics. Adapters with
+    // stretch-stack constants can override these defaults independently.
+    public virtual float StretchStackTopShiftUp(TFont font) => StackTopShiftUp(font);
+    public virtual float StretchStackBottomShiftDown(TFont font) => StackBottomShiftDown(font);
+    public virtual float StretchStackGapAboveMin(TFont font) => StackGapMin(font);
+    public virtual float StretchStackGapBelowMin(TFont font) => StackGapMin(font);
+    #endregion
     public abstract float UnderbarVerticalGap(TFont font);
     public abstract float UnderbarRuleThickness(TFont font);
     public abstract float OverbarVerticalGap(TFont font);
