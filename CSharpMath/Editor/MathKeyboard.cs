@@ -269,8 +269,7 @@ namespace CSharpMath.Editor {
 
       void MoveCursorHorizontal(bool right) {
         // Horizontal navigation is a walk over the ordered branches of the
-        // adjacent compound atom.  Keeping this order in one place makes
-        // entry and exit exact inverses for every navigation policy.
+        // adjacent compound atom. Entry and exit use the same branch order.
         static bool HasContent(MathList list) => list.IsNonEmpty();
         static int Branches(MathAtom atom, MathKeyboardHorizontalNavigationMode mode,
           Span<MathListSubIndexType> branches) {
@@ -378,6 +377,12 @@ namespace CSharpMath.Editor {
               break;
             }
           var nextBranch = currentBranch + (moveRight ? 1 : -1);
+          // Historically Left skips empty siblings inside a compound. Entry
+          // from outside still visits the last field, even when it is empty.
+          if (!moveRight && HorizontalNavigationMode == MathKeyboardHorizontalNavigationMode.Exhaustive)
+            while (nextBranch >= 0 && branchesAtOwner[nextBranch] != MathListSubIndexType.BetweenBaseAndScripts
+              && BranchList(ownerAtom, branchesAtOwner[nextBranch]).IsEmpty())
+              nextBranch--;
           if (currentBranch >= 0 && nextBranch >= 0 && nextBranch < branchCountAtOwner)
             return Enter(ownerIndex, ownerAtom, branchesAtOwner[nextBranch], !moveRight);
           return moveRight ? ownerIndex.Next : ownerIndex;
@@ -462,6 +467,11 @@ namespace CSharpMath.Editor {
         }
         return handled;
       }
+      void MoveToSibling(MathListIndex from, MathListSubIndexType type) {
+        var target = from.LevelDown()!.LevelUpWithSubIndex(type, 0);
+        _insertionIndex = ClosestPointToIndex(_insertionIndex) is PointF sourcePoint
+          ? VerticalIndexAtPoint(target, sourcePoint) ?? target : target;
+      }
       void MoveCursorUp() {
         if (MoveCursorInTable(false)) return;
         if (Display is null) RecreateDisplayFromMathList();
@@ -478,19 +488,16 @@ namespace CSharpMath.Editor {
         for (MathListIndex? verticalIndex = _insertionIndex; verticalIndex != null; verticalIndex = verticalIndex.LevelDown()) {
           switch (verticalIndex.FinalSubIndexType) {
             case MathListSubIndexType.Denominator:
-              var numerator =
-                verticalIndex.LevelDown()?.LevelUpWithSubIndex(MathListSubIndexType.Numerator, 0)
-                ?? throw new InvalidCodePathException("Null levelDown despite non-None " + nameof(verticalIndex.FinalSubIndexType));
-              var sourcePoint =
-                ClosestPointToIndex(_insertionIndex)
-                ?? throw new InvalidCodePathException("Null closest point despite valid " + nameof(MathListIndex));
-              _insertionIndex = VerticalIndexAtPoint(numerator, sourcePoint) ?? numerator;
+              MoveToSibling(verticalIndex, MathListSubIndexType.Numerator);
+              return;
+            case MathListSubIndexType.Radicand when MathList.AtomAt(verticalIndex.LevelDown()) is Atoms.Radical { Degree.Count: > 0 }:
+              MoveToSibling(verticalIndex, MathListSubIndexType.Degree);
               return;
             case MathListSubIndexType.Subscript:
               var levelDown =
                 verticalIndex.LevelDown()
                 ?? throw new InvalidCodePathException("Null levelDown despite non-None " + nameof(verticalIndex.FinalSubIndexType));
-              sourcePoint =
+              var sourcePoint =
                 ClosestPointToIndex(_insertionIndex)
                 ?? throw new InvalidCodePathException("Null closest point despite valid " + nameof(MathListIndex));
               if (MathList.AtomAt(levelDown) is { Superscript: { Count: 0 } } atom) {
@@ -548,19 +555,16 @@ namespace CSharpMath.Editor {
         for (MathListIndex? verticalIndex = _insertionIndex; verticalIndex != null; verticalIndex = verticalIndex.LevelDown()) {
           switch (verticalIndex.FinalSubIndexType) {
             case MathListSubIndexType.Numerator:
-              var denominator =
-                verticalIndex.LevelDown()?.LevelUpWithSubIndex(MathListSubIndexType.Denominator, 0)
-                ?? throw new InvalidCodePathException("Null levelDown despite non-None " + nameof(verticalIndex.FinalSubIndexType));
-              var sourcePoint =
-                ClosestPointToIndex(_insertionIndex)
-                ?? throw new InvalidCodePathException("Null closest point despite valid " + nameof(MathListIndex));
-              _insertionIndex = VerticalIndexAtPoint(denominator, sourcePoint) ?? denominator;
+              MoveToSibling(verticalIndex, MathListSubIndexType.Denominator);
+              return;
+            case MathListSubIndexType.Degree:
+              MoveToSibling(verticalIndex, MathListSubIndexType.Radicand);
               return;
             case MathListSubIndexType.Superscript:
               var levelDown =
                 verticalIndex.LevelDown()
                 ?? throw new InvalidCodePathException("Null levelDown despite non-None " + nameof(verticalIndex.FinalSubIndexType));
-              sourcePoint =
+              var sourcePoint =
                 ClosestPointToIndex(_insertionIndex)
                 ?? throw new InvalidCodePathException("Null closest point despite valid " + nameof(MathListIndex));
               if (MathList.AtomAt(levelDown) is { Subscript: { Count: 0 } } atom) {
