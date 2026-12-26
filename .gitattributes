@@ -1,3 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 "/CSharpMath.Rendering/Generated Fonts/manifest.json" text eol=lf
+/CSharpMath.FontGenerator.Tests/Generated/BundledFontPrototype.g.cs text eol=lf

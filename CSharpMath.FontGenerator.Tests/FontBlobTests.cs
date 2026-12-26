@@ -29,8 +29,18 @@ public sealed class FontBlobTests {
   }
 
   [Fact]
-  public void VerifyRejectsUnusedPrototypeArgument() {
-    Assert.Equal(2, Program.Main(new[] { "verify", Sources, Generated, "unused" }));
+  public void VerifyChecksCompletePrototypeTreeAndContents() {
+    using var copy = new TempDirectory();
+    foreach (var file in Directory.GetFiles(Path.Combine(Root, "CSharpMath.FontGenerator.Tests", "Generated")))
+      File.Copy(file, Path.Combine(copy.Path, Path.GetFileName(file)));
+    var args = new[] { "verify", Sources, Generated, copy.Path };
+    Assert.Equal(0, Program.Main(args));
+    var extra = Path.Combine(Directory.CreateDirectory(Path.Combine(copy.Path, "old")).FullName, "extra.csmrecord");
+    File.WriteAllText(extra, "obsolete");
+    Assert.Throws<InvalidDataException>(() => Program.Main(args));
+    File.Delete(extra);
+    File.AppendAllText(Path.Combine(copy.Path, "latinmodern-math.csmrecord"), "changed");
+    Assert.Throws<InvalidDataException>(() => Program.Main(args));
   }
 
   [Fact]
@@ -43,6 +53,7 @@ public sealed class FontBlobTests {
     Assert.Equal(File.ReadAllBytes(Path.Combine(Generated, "manifest.json")), manifest);
     var source = File.ReadAllBytes(Path.Combine(prototype.Path, "BundledFontPrototype.g.cs"));
     Assert.DoesNotContain((byte)'\r', source);
+    Assert.Equal(File.ReadAllBytes(Path.Combine(Root, "CSharpMath.FontGenerator.Tests", "Generated", "BundledFontPrototype.g.cs")), source);
     Assert.Equal((byte)'\n', source[^1]);
   }
 
