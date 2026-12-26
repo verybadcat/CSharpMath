@@ -818,12 +818,17 @@ namespace CSharpMath.Atom {
           table.Environment = "matrix"; // TableEnvironment is set to matrix as delimiters are converted to latex outside the table.
           table.InterColumnSpacing = 18;
           for (var r = 0; r < table.Cells.Count; r++) {
-            var logicalColumn = 0;
-            for (var c = 0; c < table.Cells[r].Count; c++, logicalColumn++)
+            // Matrices have no declared width. Bound the extra columns that a
+            // short input can make the typesetter allocate for a single row.
+            const int maxExtraColumns = 4096;
+            var extraColumns = 0;
+            for (var c = 0; c < table.Cells[r].Count; c++)
               if (table.Cells[r][c].Count == 1 && table.Cells[r][c][0] is MulticolumnAtom multi) {
+                if (multi.Span - 1 > maxExtraColumns - extraColumns)
+                  return @"\multicolumn span exceeds the matrix column limit";
+                extraColumns += multi.Span - 1;
                 table.Cells[r][c] = multi.Content;
                 table.SetColumnSpan(r, c, multi.Span, multi.Alignment, multi.Specification);
-                logicalColumn += multi.Span - 1;
               }
           }
           // All the cells render in textstyle, stored on the table rather than per-cell.

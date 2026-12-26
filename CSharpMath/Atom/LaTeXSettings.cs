@@ -209,13 +209,18 @@ namespace CSharpMath.Atom {
           if (countError != null || !int.TryParse(countText, out var count) || count < 1)
             return @"\multicolumn requires a positive span count";
           var (spec, specError) = parser.ReadRawArgument();
-          if (specError != null || string.IsNullOrWhiteSpace(spec) || spec.Any(c => c is not ('l' or 'c' or 'r' or '|')) || !spec.Any(c => c is 'l' or 'c' or 'r'))
+          if (specError != null || string.IsNullOrWhiteSpace(spec) ||
+              spec.Any(c => c is not ('l' or 'c' or 'r' or '|')) ||
+              spec.Count(c => c is 'l' or 'c' or 'r') != 1)
             return @"\multicolumn requires an l, c, or r alignment specification";
           var alignment = spec.First(c => c is 'l' or 'c' or 'r') switch {
             'l' => ColumnAlignment.Left,
             'c' => ColumnAlignment.Center,
             _ => ColumnAlignment.Right
           };
+          parser.SkipSpaces();
+          if (!parser.HasCharacters || parser.Chars[parser.NextChar] != '{')
+            return @"\multicolumn requires a braced content group";
           return parser.ReadArgument().Bind(content => ((MathAtom?)new MulticolumnAtom(count, alignment, content, spec), (MathList?)null));
         } },
         // \color and its 2-argument alias \textcolor

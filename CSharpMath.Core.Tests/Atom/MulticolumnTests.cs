@@ -29,6 +29,10 @@ namespace CSharpMath.Core.AtomTests {
     [InlineData(@"\begin{array}{cc}\multicolumn{0}{c}{x}\end{array}")]
     [InlineData(@"\begin{array}{cc}\multicolumn{3}{c}{x}\end{array}")]
     [InlineData(@"\begin{array}{cc}\multicolumn{2}{x}{x}\end{array}")]
+    [InlineData(@"\begin{array}{cc}\multicolumn{2}{lr}{x}\end{array}")]
+    [InlineData(@"\begin{array}{cc}\multicolumn{2}{l|r}{x}\end{array}")]
+    [InlineData(@"\begin{array}{cc}\multicolumn{2}{c}x\end{array}")]
+    [InlineData(@"\begin{matrix}\multicolumn{2147483647}{c}{x}&y\end{matrix}")]
     public void RejectsUnsupportedOrInvalidSpans(string source) {
       Assert.NotNull(LaTeXParser.MathListFromLaTeX(source).Error);
     }
@@ -47,6 +51,14 @@ namespace CSharpMath.Core.AtomTests {
     [InlineData(@"\multicolumn{1}{c}{\multicolumn{1}{c}{a}}")]
     public void RejectsMulticolumnOutsideWholeCell(string cell) =>
       Assert.NotNull(LaTeXParser.MathListFromLaTeX(@"\begin{array}{c}" + cell + @"\end{array}").Error);
+
+    [Fact]
+    public void MatrixLimitCountsExtraColumnsAcrossTheWholeRow() {
+      const string start = @"\begin{matrix}\multicolumn{2049}{l}{x}&";
+      const string end = @"\end{matrix}";
+      Assert.Null(LaTeXParser.MathListFromLaTeX(start + @"\multicolumn{2049}{r}{y}" + end).Error);
+      Assert.NotNull(LaTeXParser.MathListFromLaTeX(start + @"\multicolumn{2050}{r}{y}" + end).Error);
+    }
 
     [Fact]
     public void MatrixSupportsSpans() {
