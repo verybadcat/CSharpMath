@@ -18,6 +18,7 @@ namespace CSharpMath.Atom.Atoms {
         (left, Array.AsReadOnly(segments.ToArray()),
           Array.AsReadOnly(middleBoundaries.ToArray()), right);
     }
+    /// <summary>The first segment. Use <see cref="Segments"/> to visit both sides of each middle delimiter.</summary>
     public MathList InnerList => Segments[0];
     public IReadOnlyList<MathList> Segments { get; }
     public IReadOnlyList<Boundary> MiddleBoundaries { get; }
@@ -37,10 +38,19 @@ namespace CSharpMath.Atom.Atoms {
       && LeftBoundary.NullCheckingStructuralEquality(otherInner.LeftBoundary)
       && RightBoundary.NullCheckingStructuralEquality(otherInner.RightBoundary);
     public override bool Equals(object obj) => obj is Inner i ? EqualsInner(i) : false;
-    public override int GetHashCode() =>
-      (base.GetHashCode(), string.Join("\u001f", Segments.Select(s => s.DebugString)),
-        string.Join("\u001f", MiddleBoundaries.Select(b => b.Nucleus)),
-        LeftBoundary, RightBoundary).GetHashCode();
+    public override int GetHashCode() {
+      // A nonempty MathList hashes its backing list by identity. Use structural
+      // data shared by equal clones, including the two script lists.
+      unchecked {
+        var hash = (LeftBoundary, RightBoundary, Nucleus, Superscript.Count, Subscript.Count).GetHashCode();
+        foreach (var middle in MiddleBoundaries) hash = hash * 31 + middle.GetHashCode();
+        foreach (var segment in Segments) {
+          hash = hash * 31 + segment.Count;
+          foreach (var atom in segment) hash = hash * 31 + atom.Nucleus.GetHashCode();
+        }
+        return hash;
+      }
+    }
     public override string DebugString => MiddleBoundaries.Count == 0
       ? new StringBuilder(@"\inner").AppendInBracesOrEmptyBraces(LeftBoundary.Nucleus)
         .AppendInBracesOrLiteralNull(InnerList.DebugString)

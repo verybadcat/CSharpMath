@@ -1680,6 +1680,15 @@ a{LowSurrogate}a
     }
 
     [Fact]
+    public void ScriptedMiddleDelimiterCloneHasTheSameHash() {
+      var inner = Assert.IsType<Inner>(Assert.Single(ParseLaTeX(@"\left(a\middle|b\right)^2")));
+      var clone = inner.Clone(false);
+      Assert.True(inner.EqualsInner(clone));
+      Assert.Equal(inner.GetHashCode(), clone.GetHashCode());
+      Assert.True(new HashSet<Inner> { inner }.Contains(clone));
+    }
+
+    [Fact]
     public void MiddleDelimiterInnerConstructorEnforcesInvariantAndSnapshots() {
       Assert.Throws<ArgumentException>(() => new Inner(Boundary.Empty,
         new[] { new MathList() }, new[] { new Boundary("|") }, Boundary.Empty));
