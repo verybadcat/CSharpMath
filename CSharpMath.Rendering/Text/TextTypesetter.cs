@@ -17,6 +17,8 @@ namespace CSharpMath.Rendering.Text {
       if (input == null) return
           (new Display(Array.Empty<IDisplay<Fonts, Glyph>>()),
            new Display(Array.Empty<IDisplay<Fonts, Glyph>>()));
+      // Typeface selection is independent of point size. Share it across text runs.
+      var descriptors = inputFont.UsesDescriptors ? inputFont.CaptureSnapshot() : null;
       float accumulatedHeight = 0;
       //indicator of the need to apply belowdisplay(short)skip when line break
       bool afterDisplayMaths = false;
@@ -112,8 +114,8 @@ namespace CSharpMath.Rendering.Text {
             // retain the original source UTF-16 so editor clusters and hit testing remain valid.
             var renderingStyle = style.ToFontStyleForText();
             var content = t.Content;
-            var glyphs = (fonts.UsesDescriptors
-              ? GlyphFinder.Instance.FindGlyphs(fonts, t.Content, style)
+            var glyphs = (descriptors != null
+              ? GlyphFinder.Instance.FindGlyphs(descriptors, t.Content, style)
               : GlyphFinder.Instance.FindGlyphs(fonts, t.Content, renderingStyle)).ToList();
             //Calling Select(g => g.Typeface).Distinct() speeds up query up to 10 times,
             //Calling Max(Func<,>) instead of Select(Func<,>).Max() speeds up query 2 times

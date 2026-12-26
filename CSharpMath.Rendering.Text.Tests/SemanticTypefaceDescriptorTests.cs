@@ -161,6 +161,20 @@ namespace CSharpMath.Rendering.Text.Tests {
     }
 
     [Fact]
+    public void SlantedSmallCapsDoNotFallBackToAnItalicOnlyFace() {
+      var italic = Read("SourceSansPro-Regular.otf");
+      var fonts = Fonts.FromDescriptors(new[] {
+        new TypefaceDescriptor(italic, FontFamily.Roman, FontWeight.Regular, FontPosture.Italic)
+      }, 20);
+      var atom = new TextAtom.Style(new TextAtom.Text("A"), new TextStyleChange(
+        FontFamily.Roman, FontWeight.Regular, FontPosture.Slanted, FontCapitals.SmallCapitals));
+      var line = TextTypesetter.Layout(atom, fonts, float.PositiveInfinity).relative;
+      var run = Assert.IsType<TextRunDisplay<Fonts, BackendGlyph>>(Assert.Single(line.Displays));
+      Assert.NotSame(italic, Assert.Single(run.Run.GlyphInfos).Glyph.Typeface);
+      Assert.Equal("A", run.Run.Text.ToString());
+    }
+
+    [Fact]
     public void ExplicitSlantedFaceWinsOverEarlierItalicAndFallsBackToUpright() {
       var upright = Read("SourceSerifPro-Regular.otf");
       var italic = Read("SourceSansPro-Regular.otf");
@@ -193,6 +207,32 @@ namespace CSharpMath.Rendering.Text.Tests {
       var line = TextTypesetter.Layout(atom, fonts, float.PositiveInfinity).relative;
       var run = Assert.IsType<TextRunDisplay<Fonts, BackendGlyph>>(line.Displays.Single());
       Assert.Same(local, run.Run.GlyphInfos.Single().Glyph.Typeface);
+    }
+
+    [Fact]
+    public void MutableDescriptorsAreCapturedOnceAcrossTextRunsAndRefreshedOnNextLayout() {
+      var face = Read("SourceSerifPro-Regular.otf");
+      var source = new CountingDescriptors(
+        new TypefaceDescriptor(face, FontFamily.Roman, FontWeight.Regular, FontPosture.Upright));
+      var fonts = Fonts.FromDescriptors(source, 20);
+      var text = new TextAtom.List(new TextAtom[] { new TextAtom.Text("A"), new TextAtom.Text("B") });
+      var initial = source.Reads;
+      TextTypesetter.Layout(text, fonts, float.PositiveInfinity);
+      Assert.Equal(initial + 1, source.Reads);
+      TextTypesetter.Layout(text, fonts, float.PositiveInfinity);
+      Assert.Equal(initial + 2, source.Reads);
+    }
+
+    sealed class CountingDescriptors : IReadOnlyCollection<TypefaceDescriptor> {
+      readonly TypefaceDescriptor descriptor;
+      public CountingDescriptors(TypefaceDescriptor descriptor) => this.descriptor = descriptor;
+      public int Count => 1;
+      public int Reads { get; private set; }
+      public IEnumerator<TypefaceDescriptor> GetEnumerator() {
+        Reads++;
+        yield return descriptor;
+      }
+      IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     sealed class OneShotDescriptors : IEnumerable<TypefaceDescriptor> {

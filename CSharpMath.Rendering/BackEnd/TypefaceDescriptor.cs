@@ -10,9 +10,9 @@ namespace CSharpMath.Rendering.BackEnd {
   /// <summary>Explicit semantic metadata used when selecting a text typeface.</summary>
   public sealed class TypefaceDescriptor : IEquatable<TypefaceDescriptor> {
     public TypefaceDescriptor(Typeface typeface, FontFamily family, FontWeight weight,
-      FontPosture posture, Typeface smallCapitalsTypeface = null,
-      IReadOnlyDictionary<int, ushort> smallCapitalsGlyphMap = null,
-      IEnumerable<string> supportedFeatures = null) {
+      FontPosture posture, Typeface? smallCapitalsTypeface = null,
+      IReadOnlyDictionary<int, ushort>? smallCapitalsGlyphMap = null,
+      IEnumerable<string>? supportedFeatures = null) {
       Typeface = typeface ?? throw new ArgumentNullException(nameof(typeface));
       if (!Enum.IsDefined(typeof(FontFamily), family)) throw new ArgumentOutOfRangeException(nameof(family));
       if (!Enum.IsDefined(typeof(FontWeight), weight)) throw new ArgumentOutOfRangeException(nameof(weight));
@@ -42,17 +42,17 @@ namespace CSharpMath.Rendering.BackEnd {
     public FontFamily Family { get; }
     public FontWeight Weight { get; }
     public FontPosture Posture { get; }
-    public Typeface SmallCapitalsTypeface { get; }
+    public Typeface? SmallCapitalsTypeface { get; }
     public IReadOnlyDictionary<int, ushort> SmallCapitalsGlyphMap { get; }
     public IReadOnlyCollection<string> SupportedFeatures { get; }
-    public bool Equals(TypefaceDescriptor other) => other != null &&
+    public bool Equals(TypefaceDescriptor? other) => other != null &&
       ReferenceEquals(Typeface, other.Typeface) && Family == other.Family && Weight == other.Weight &&
       Posture == other.Posture && ReferenceEquals(SmallCapitalsTypeface, other.SmallCapitalsTypeface) &&
       SmallCapitalsGlyphMap.Count == other.SmallCapitalsGlyphMap.Count &&
       SmallCapitalsGlyphMap.All(pair => other.SmallCapitalsGlyphMap.TryGetValue(pair.Key, out var value) && value == pair.Value) &&
       SupportedFeatures.Count == other.SupportedFeatures.Count &&
       SupportedFeatures.All(other.SupportedFeatures.Contains);
-    public override bool Equals(object obj) => Equals(obj as TypefaceDescriptor);
+    public override bool Equals(object? obj) => Equals(obj as TypefaceDescriptor);
     public override int GetHashCode() {
       unchecked {
         var hash = (Typeface, Family, Weight, Posture, SmallCapitalsTypeface).GetHashCode();

@@ -77,12 +77,17 @@ namespace CSharpMath.Rendering.BackEnd {
         yield return local.IsEmpty ? Lookup(snapshot.Typefaces, styledCodepoints[i]) : local;
       }
     }
-    internal System.Collections.Generic.IEnumerable<Glyph> FindGlyphs(Fonts fonts, string str, TextStyle semanticStyle) {
-      var snapshot = fonts.CaptureSnapshot();
+    internal System.Collections.Generic.IEnumerable<Glyph> FindGlyphs(FontSnapshot snapshot, string str, TextStyle semanticStyle) {
       var descriptors = snapshot.Descriptors;
-      var localTypefaces = snapshot.LocalTypefaces;
-      var typefaces = snapshot.Typefaces;
-      var localStyles = BuildLocalStyleLookup(localTypefaces);
+      // The final legacy lookup must respect the same posture exclusion as
+      // the descriptor search even when no small-cap substitution matched.
+      var slanted = semanticStyle.Posture == FontPosture.Slanted;
+      var typefaces = slanted
+        ? descriptors.Where(d => d.Posture != FontPosture.Italic).Select(d => d.Typeface).ToArray()
+        : snapshot.Typefaces;
+      var localStyles = BuildLocalStyleLookup(slanted
+        ? snapshot.LocalDescriptors.Where(d => d.Posture != FontPosture.Italic).Select(d => d.Typeface).ToArray()
+        : snapshot.LocalTypefaces);
       // Slanted is never approximated with mathematical italic. If no slanted face exists,
       // retry the same family/weight as upright before using the legacy Unicode fallback.
       var fallbackSemanticStyle = semanticStyle.Posture == FontPosture.Slanted

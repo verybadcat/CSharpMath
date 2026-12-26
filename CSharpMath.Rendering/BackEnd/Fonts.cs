@@ -42,8 +42,8 @@ namespace CSharpMath.Rendering.BackEnd {
     internal FontSnapshot CaptureSnapshot() {
       if (hasDescriptors) {
         // Enumerate a mutable descriptor source exactly once; all derived arrays come from it.
-        var localDescriptors = (localDescriptorsAreMutableCollection
-          ? localDescriptorSource.ToArray() : localDescriptorSnapshot).ToArray();
+        var localDescriptors = localDescriptorsAreMutableCollection
+          ? localDescriptorSource.ToArray() : localDescriptorSnapshot;
         ValidateDescriptors(localDescriptors, nameof(localDescriptorSource));
         return new FontSnapshot(localDescriptors, localDescriptors.Select(d => d.Typeface).ToArray(),
           GlobalTypefaces.ToArray());
