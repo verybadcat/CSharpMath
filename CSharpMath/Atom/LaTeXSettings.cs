@@ -10,11 +10,6 @@ namespace CSharpMath.Atom {
   using Atoms;
   //https://mirror.hmc.edu/ctan/macros/latex/contrib/unicode-math/unimath-symbols.pdf
   public static class LaTeXSettings {
-    public static IReadOnlyDictionary<string, float> RelativeSizes { get; } = new ReadOnlyDictionary<string, float>(new Dictionary<string, float> {
-      ["tiny"] = .5f, ["scriptsize"] = .7f, ["footnotesize"] = .8f, ["small"] = .9f,
-      ["normalsize"] = 1, ["large"] = 1.2f, ["Large"] = 1.44f, ["LARGE"] = 1.728f,
-      ["huge"] = 2.074f, ["Huge"] = 2.488f
-    });
     static readonly Dictionary<Boundary, string> boundaryDelimitersReverse = new Dictionary<Boundary, string>();
     public static IReadOnlyDictionary<Boundary, string> BoundaryDelimitersReverse => boundaryDelimitersReverse;
     public static LaTeXCommandDictionary<Boundary> BoundaryDelimiters { get; } =
@@ -451,6 +446,8 @@ namespace CSharpMath.Atom {
 
     public static string? CommandForAtom(MathAtom atom) {
       var atomWithoutScripts = atom.Clone(false);
+      // The size declaration is serialized separately from the command name.
+      atomWithoutScripts.RelativeSize = RelativeSizeDeclaration.None;
       atomWithoutScripts.Superscript.Clear();
       atomWithoutScripts.Subscript.Clear();
       // Style is serialized by LaTeXParser around the symbol command and is not
@@ -1197,6 +1194,11 @@ namespace CSharpMath.Atom {
         // { @"\supsetneqq", new Relation("⫌") }, // Glyph not in Latin Modern Math
         // \varsupsetneqq -> ⫌ + U+FE00 (Variation Selector 1) Not dealing with variation selectors, thank you very much
       };
+    public static IReadOnlyDictionary<string, float> RelativeSizes { get; } = new ReadOnlyDictionary<string, float>(new Dictionary<string, float> {
+      ["tiny"] = .5f, ["scriptsize"] = .7f, ["footnotesize"] = .8f, ["small"] = .9f,
+      ["normalsize"] = 1, ["large"] = 1.2f, ["Large"] = 1.44f, ["LARGE"] = 1.728f,
+      ["huge"] = 2.074f, ["Huge"] = 2.488f
+    });
     internal static IReadOnlyDictionary<string, RelativeSizeDeclaration> RelativeSizeDeclarations { get; } =
       new Dictionary<string, RelativeSizeDeclaration> {
         ["tiny"] = RelativeSizeDeclaration.Tiny, ["scriptsize"] = RelativeSizeDeclaration.ScriptSize,
