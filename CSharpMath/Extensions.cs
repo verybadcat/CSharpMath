@@ -71,7 +71,7 @@ namespace CSharpMath {
         var bounds = list.Displays.Select(d => {
           var child = d.InkBounds();
           return (Left: d.Position.X + child.Left, Right: d.Position.X + child.Right);
-        });
+        }).ToArray();
         return (bounds.Min(b => b.Left), bounds.Max(b => b.Right));
       }
       IEnumerable<(float Left, float Right)> Children() {

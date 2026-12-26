@@ -11,6 +11,32 @@ using TGlyph = System.Text.Rune;
 
 namespace CSharpMath.Core.DisplayTests {
   public class TypesetterTests {
+    sealed class CountingDisplay : IDisplay<TFont, TGlyph> {
+      public int WidthReads { get; set; }
+      public float Width { get { WidthReads++; return 7; } }
+      public float Ascent => 0;
+      public float Descent => 0;
+      public Range Range => default;
+      public PointF Position { get; set; }
+      public Color? TextColor { get; set; }
+      public Color? BackColor { get; set; }
+      public bool HasScript { get; set; }
+      public void SetTextColorRecursive(Color? color) => TextColor = color;
+      public void Draw(IGraphicsContext<TFont, TGlyph> context) { }
+    }
+
+    [Fact]
+    public void InkBoundsVisitsEachNestedLeafOnce() {
+      var leaf = new CountingDisplay { Position = new PointF(-2, 0) };
+      IDisplay<TFont, TGlyph> display = leaf;
+      for (var i = 0; i < 8; i++)
+        display = new ListDisplay<TFont, TGlyph>(new[] { display });
+
+      leaf.WidthReads = 0;
+      Assert.Equal((-2f, 5f), display.InkBounds());
+      Assert.Equal(1, leaf.WidthReads);
+    }
+
     [Theory]
     [InlineData(LineStyle.Display)]
     [InlineData(LineStyle.Text)]
