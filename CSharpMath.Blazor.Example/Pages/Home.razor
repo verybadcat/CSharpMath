@@ -31,6 +31,10 @@
     painter.Draw(surface.Canvas, CSharpMath.Rendering.FrontEnd.TextAlignment.Center);
   }
 
-  private void Reset() { state.Reset(); latex = state.Latex; error = null; canvas?.Invalidate(); }
+  private void Reset() {
+    state.Reset();
+    error = null;
+    canvas?.Invalidate();
+  }
   private void Invalidate() { painter.LaTeX = latex; error = painter.ErrorMessage; canvas?.Invalidate(); }
 }
