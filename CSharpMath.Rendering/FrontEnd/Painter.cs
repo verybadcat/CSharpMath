@@ -51,8 +51,7 @@ namespace CSharpMath.Rendering.FrontEnd {
       set {
         var fonts = new Fonts(value, FontSize);
         Fonts = fonts;
-        // Expose the stable snapshot, rather than retaining a caller-owned
-        // lazy/single-use enumerable.
+        // Share the same local source across resizes without enumerating it again.
         __localTypefaces = fonts.LocalTypefacesSnapshot;
         SetRedisplay();
       }

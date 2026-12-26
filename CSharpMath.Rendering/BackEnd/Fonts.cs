@@ -46,7 +46,8 @@ namespace CSharpMath.Rendering.BackEnd {
     IEnumerator IEnumerable.GetEnumerator() => Typefaces.GetEnumerator();
 
     // Read globals at enumeration time so late AddSupplement/AddOverride calls
-    // are visible to existing painters. Locals remain a defensive snapshot.
+    // are visible to existing painters. Caller-owned collections stay live,
+    // except for arrays. Arrays and single-use inputs have read-only snapshots.
     sealed class DynamicTypefaces : IList<Typeface> {
       readonly IEnumerable<Typeface> locals;
       public DynamicTypefaces(IEnumerable<Typeface> locals) => this.locals = locals;
