@@ -26,6 +26,7 @@ namespace CSharpMath.Atom {
       /// <summary>Per-row-boundary \hline counts (array only), length rows+1.</summary>
       public List<int> HorizontalLines { get; } = new List<int>();
       public string? ArrayAlignments { get; set; }
+      internal int MulticolumnCommandsInCell { get; set; }
     }
     public class InnerEnvironment : IEnvironment {
       public Boundary? RightBoundary { get; set; }
@@ -770,8 +771,12 @@ namespace CSharpMath.Atom {
         } else {
           UndoTo(saveChar);
         }
+        environment.MulticolumnCommandsInCell = 0;
         var (list, error) = BuildInternal(false, stopChar);
         if (error != null) return error;
+        if (environment.MulticolumnCommandsInCell != 0 &&
+            (environment.MulticolumnCommandsInCell != 1 || list.Count != 1 || list[0] is not MulticolumnAtom))
+          return @"\multicolumn must occupy the entire cell";
         rows[currentRow].Add(list);
         currentColumn++;
         if (environment.NRows > currentRow) {
@@ -812,6 +817,20 @@ namespace CSharpMath.Atom {
         case var _ when _matrixEnvironments.TryGetValue(name, out var delimiters):
           table.Environment = "matrix"; // TableEnvironment is set to matrix as delimiters are converted to latex outside the table.
           table.InterColumnSpacing = 18;
+          for (var r = 0; r < table.Cells.Count; r++) {
+            // Matrices have no declared width. Bound the extra columns that a
+            // short input can make the typesetter allocate for a single row.
+            const int maxExtraColumns = 4096;
+            var extraColumns = 0;
+            for (var c = 0; c < table.Cells[r].Count; c++)
+              if (table.Cells[r][c].Count == 1 && table.Cells[r][c][0] is MulticolumnAtom multi) {
+                if (multi.Span - 1 > maxExtraColumns - extraColumns)
+                  return @"\multicolumn span exceeds the matrix column limit";
+                extraColumns += multi.Span - 1;
+                table.Cells[r][c] = multi.Content;
+                table.SetColumnSpan(r, c, multi.Span, multi.Alignment, multi.Specification);
+              }
+          }
           // All the cells render in textstyle, stored on the table rather than per-cell.
           table.CellStyle = LineStyle.Text;
           return delimiters switch {
@@ -850,6 +869,21 @@ namespace CSharpMath.Atom {
                   vLines[vLines.Count - 1]++;
                   break;
               }
+            }
+            var declaredColumns = table.Alignments.Count;
+            for (var r = 0; r < table.Cells.Count; r++) {
+              var logicalColumn = 0;
+              for (var c = 0; c < table.Cells[r].Count; c++, logicalColumn++) {
+                if (table.Cells[r][c].Count != 1 || table.Cells[r][c][0] is not MulticolumnAtom multi) continue;
+                if (multi.Span > declaredColumns - logicalColumn)
+                  return @"\multicolumn span exceeds the array column count or overlaps another cell";
+                table.Cells[r][c] = multi.Content;
+                table.SetColumnSpan(r, c, multi.Span, multi.Alignment, multi.Specification);
+                logicalColumn += multi.Span - 1;
+              }
+              // Preserve the historical array behavior: ordinary cells beyond
+              // the declared specification are tolerated and dropped by the
+              // renderer.  Multicolumn spans remain strictly validated above.
             }
             // Note: rows may declare fewer/more cells than the spec; extra cells are
             // dropped and missing ones render empty, matching pre-port behavior.
@@ -1274,8 +1308,20 @@ namespace CSharpMath.Atom {
                 for (int k = table.HorizontalLines[i]; k > 0; k--)
                   builder.Append(@"\hline ");
               }
+              var logicalColumn = 0;
               for (int j = 0; j < row.Count; j++) {
                 var cell = row[j];
+                var span = table.GetColumnSpan(i, j);
+                var spec = table.GetSpanSpecification(i, j);
+                var multicolumn = span > 1 || spec != null;
+                if (multicolumn) {
+                  builder.Append(@"\multicolumn{").Append(span).Append("}{")
+                    .Append(spec ?? ((table.GetSpanAlignment(i, j) ?? table.GetAlignment(logicalColumn)) switch {
+                      ColumnAlignment.Left => "l",
+                      ColumnAlignment.Right => "r",
+                      _ => "c"
+                    })).Append("}{");
+                }
                 if (table.Environment == "matrix"
                     && cell.Count >= 1
                     && cell[0] is Style) {
@@ -1304,6 +1350,8 @@ namespace CSharpMath.Atom {
                   cell = cell.Slice(1, cell.Count - 1);
                 }
                 MathListToLaTeX(cell, builder, currentFontStyle);
+                if (multicolumn) builder.Append('}');
+                logicalColumn += span;
                 if (j < row.Count - 1) {
                   builder.Append('&');
                 }
