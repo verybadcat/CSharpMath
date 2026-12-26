@@ -6,10 +6,10 @@ endianness, source SHA-256, source name, and payload length. `ReadAndValidate`
 rejects a changed source, tampered payload, unknown schema, wrong byte order, or
 truncated input before any data is consumed.
 
-The optional third argument emits a C# byte-array representation. It is a
-prototype used for the #191 size/startup/allocation/AOT comparison; production
-uses the binary representation. This envelope intentionally does not serialize
-GSUB or GPOS: CSharpMath's typesetter does not perform OpenType shaping.
+The optional prototype directory is the last argument to `generate`. It holds
+the C# byte arrays for the #191 comparison. The application does not yet read
+either format. The binary envelope omits GSUB and GPOS because the typesetter
+does not perform OpenType shaping.
 
 Current checked-in size evidence (2026-08-31): raw OTF total 786,744 bytes;
 CSMF1/TBL1 total 415,661 bytes (47.2% smaller). The optional C# prototype is
